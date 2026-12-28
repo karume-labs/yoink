@@ -1,0 +1,199 @@
+import { File, Paths } from "expo-file-system";
+import { requestPermissionsAsync } from "expo-media-library";
+import { muxVideoAudio } from "@/features/downloads/services/muxer";
+import {
+  type SavedMedia,
+  saveToYoinkAlbum,
+} from "@/features/downloads/services/yoinkAlbum";
+import type { MediaItem, Platform } from "@/features/extractor/types";
+import { MOBILE_UA } from "@/lib/constants";
+
+function refererFor(platform: Platform): string {
+  switch (platform) {
+    case "tiktok":
+      return "https://www.tiktok.com/";
+    case "youtube":
+      return "https://www.youtube.com/";
+    case "facebook":
+      return "https://www.facebook.com/";
+    case "linkedin":
+      return "https://www.linkedin.com/";
+    case "twitter":
+    case "x":
+      return "https://x.com/";
+    case "reddit":
+      return "https://www.reddit.com/";
+    case "pinterest":
+      return "https://www.pinterest.com/";
+    case "instagram":
+    case "instagram-post":
+    case "instagram-reel":
+    case "instagram-story":
+      return "https://www.instagram.com/";
+    default:
+      return "https://www.google.com/";
+  }
+}
+
+function acceptFor(item: MediaItem): string {
+  if (item.kind === "image") {
+    return "image/avif,image/webp,image/apng,image/*,*/*;q=0.8";
+  }
+  if (item.kind === "audio") {
+    return "audio/mpeg,audio/*;q=0.9,*/*;q=0.8";
+  }
+  return "video/mp4,video/*;q=0.9,*/*;q=0.8";
+}
+
+function minimumSizeFor(kind: MediaItem["kind"]): number {
+  switch (kind) {
+    case "image":
+      return 256;
+    case "audio":
+      return 1024;
+    default:
+      return 2048;
+  }
+}
+
+let permissionGranted = false;
+
+async function ensureMediaLibraryPermission(): Promise<boolean> {
+  if (permissionGranted) return true;
+  const { status } = await requestPermissionsAsync(true);
+  permissionGranted = status === "granted";
+  return permissionGranted;
+}
+
+export interface DownloadMediaItemParams {
+  item: MediaItem;
+  filename: string;
+  platform: Platform;
+  cookies?: string;
+  onProgress?: (progress: number) => void;
+  onPhase?: (phase: "downloading" | "saving") => void;
+}
+
+export interface DownloadItemResult extends SavedMedia {
+  fileSize: number;
+}
+
+function mapDownloadError(error: unknown): Error {
+  const rawMessage =
+    error instanceof Error ? error.message : "Unknown error during download";
+  const statusMatch = rawMessage.match(/\b([1-5]\d{2})\b/);
+  if (statusMatch) {
+    if (statusMatch[1] === "403" || statusMatch[1] === "401") {
+      return new Error(
+        `Media server refused the download (status ${statusMatch[1]}). The link may have expired or be private - try again.`,
+      );
+    }
+    return new Error(
+      `Media server refused the download (status ${statusMatch[1]}). The link may have expired - try again.`,
+    );
+  }
+  if (
+    rawMessage.toLowerCase().includes("network") ||
+    rawMessage.toLowerCase().includes("failed to fetch") ||
+    rawMessage.toLowerCase().includes("socket")
+  ) {
+    return new Error(
+      "Network error while downloading. Check your connection and retry.",
+    );
+  }
+  return error instanceof Error ? error : new Error(rawMessage);
+}
+
+export async function downloadMediaItem(
+  params: DownloadMediaItemParams,
+): Promise<DownloadItemResult> {
+  const { item, filename, platform, cookies, onProgress, onPhase } = params;
+  onPhase?.("downloading");
+
+  const file = new File(Paths.cache, filename);
+  const headers: Record<string, string> = {
+    "User-Agent": MOBILE_UA,
+    Referer: refererFor(platform),
+    Accept: acceptFor(item),
+  };
+  if (cookies) headers.Cookie = cookies;
+
+  const needsMux = Boolean(item.audioUrl);
+  let videoFile: File | null = null;
+  let audioFile: File | null = null;
+  let outputFile: File | null = null;
+  let downloaded: File | null = null;
+
+  try {
+    const videoTarget = needsMux
+      ? new File(Paths.cache, `video-${filename}`)
+      : file;
+    videoFile = await File.downloadFileAsync(item.url, videoTarget, {
+      headers,
+      idempotent: true,
+      onProgress: ({ bytesWritten, totalBytes }) => {
+        const progress = totalBytes > 0 ? bytesWritten / totalBytes : 0;
+        const clamped = Math.max(0, Math.min(1, progress));
+        onProgress?.(needsMux ? clamped * 0.78 : clamped);
+      },
+    });
+
+    if (needsMux && item.audioUrl) {
+      const audioName = `audio-${filename.replace(/\.[^.]+$/, "")}.${item.audioExtension ?? "m4a"}`;
+      const audioHeaders: Record<string, string> = {
+        ...headers,
+        Accept: "audio/mp4,audio/*;q=0.9,*/*;q=0.8",
+      };
+      audioFile = await File.downloadFileAsync(
+        item.audioUrl,
+        new File(Paths.cache, audioName),
+        {
+          headers: audioHeaders,
+          idempotent: true,
+          onProgress: ({ bytesWritten, totalBytes }) => {
+            const progress = totalBytes > 0 ? bytesWritten / totalBytes : 0;
+            const clamped = Math.max(0, Math.min(1, progress));
+            onProgress?.(0.78 + clamped * 0.17);
+          },
+        },
+      );
+
+      // Use the final filename so the gallery asset keeps the expected name.
+      outputFile = file;
+      await muxVideoAudio(videoFile.uri, audioFile.uri, outputFile.uri);
+      onProgress?.(0.96);
+      downloaded = outputFile;
+    } else {
+      downloaded = videoFile;
+    }
+
+    const size = downloaded.size ?? 0;
+    if (!downloaded.exists || size < minimumSizeFor(item.kind)) {
+      throw new Error(
+        "Downloaded file is empty or invalid. The link may have expired - try again.",
+      );
+    }
+
+    const hasPermission = await ensureMediaLibraryPermission();
+    if (!hasPermission) {
+      throw new Error(
+        "Storage permission denied - enable it in Settings to save media to your gallery.",
+      );
+    }
+
+    onPhase?.("saving");
+    const saved = await saveToYoinkAlbum(downloaded.uri);
+    return { ...saved, fileSize: size };
+  } catch (error) {
+    permissionGranted = false;
+    throw mapDownloadError(error);
+  } finally {
+    for (const temp of [videoFile, audioFile, downloaded, outputFile, file]) {
+      try {
+        if (temp?.exists) temp.delete();
+      } catch {
+        // Already gone - nothing to clean up.
+      }
+    }
+  }
+}

@@ -1,0 +1,135 @@
+name: Release Android
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Release notes separated by |"
+        required: false
+        type: string
+      minimum_version_code:
+        description: "Legacy version codes below this must update before using the app"
+        required: false
+        default: "1"
+        type: string
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Read app version
+        id: app
+        run: |
+          VERSION=$(bun -e 'console.log(require("./apps/mobile/app.json").expo.version)')
+          CODE=$(bun -e 'console.log(require("./apps/mobile/app.json").expo.android.versionCode)')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Yoink release v$VERSION (build $CODE)"
+
+      - name: Check tag matches app.json
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          EXPECTED="v${{ steps.app.outputs.version }}"
+          if [ "${GITHUB_REF_NAME}" != "$EXPECTED" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match apps/mobile/app.json version ${EXPECTED}." >&2
+            exit 1
+          fi
+
+      - name: Build release APK
+        run: bun run build:apk
+
+      - name: Publish update manifest
+        env:
+          UPDATE_BASE_URL: https://github.com/karume-labs/yoink/releases/download/v${{ steps.app.outputs.version }}
+          UPDATE_NOTES: ${{ github.event.inputs.notes || vars.UPDATE_NOTES }}
+          MINIMUM_VERSION_CODE: ${{ github.event.inputs.minimum_version_code || '1' }}
+        run: bun run publish:android
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.app.outputs.version }}
+          UPDATE_NOTES: ${{ github.event.inputs.notes || vars.UPDATE_NOTES }}
+        run: |
+          TAG="v${VERSION}"
+          APK="apps/www/public/updates/yoink-arm64-v8a-release.apk"
+          MANIFEST="apps/www/public/updates/android.json"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$MANIFEST" --clobber
+          else
+            NOTES="${UPDATE_NOTES//|/$'\n'}"
+            if [ -z "$NOTES" ]; then
+              NOTES="Yoink ${VERSION} for Android."
+            fi
+            gh release create "$TAG" "$APK" "$MANIFEST" \
+              --title "Yoink ${VERSION}" \
+              --notes "$NOTES"
+          fi
+
+      - name: Commit update manifest
+        env:
+          VERSION: ${{ steps.app.outputs.version }}
+        run: |
+          cp apps/www/public/updates/android.json /tmp/yoink-android.json
+          git fetch origin main
+          git checkout -B main origin/main
+          cp /tmp/yoink-android.json apps/www/public/updates/android.json
+          git config user.name "karume-labs"
+          git config user.email "danielkarume@outlook.com"
+          git add apps/www/public/updates/android.json
+          if git diff --cached --quiet; then
+            echo "Update manifest already current."
+          else
+            git commit -m "Release Yoink ${VERSION}"
+            git push origin main
+          fi
+
+      - name: Deploy site to Vercel
+        if: env.VERCEL_TOKEN != ''
+        run: |
+          bunx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          bunx vercel build --prod --token="$VERCEL_TOKEN"
+          bunx vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        working-directory: apps/www

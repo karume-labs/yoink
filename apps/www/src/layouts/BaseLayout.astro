@@ -1,0 +1,155 @@
+---
+import "@/styles/global.css";
+
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import SeoHead from "@/components/SeoHead.astro";
+import { SITE_NAME } from "@/lib/constants";
+import type { Faq } from "@/lib/faqs";
+import { type Breadcrumb, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
+
+interface Props {
+  title?: string;
+  description?: string;
+  breadcrumbs?: Breadcrumb[];
+  faq?: Faq[];
+  image?: string;
+  imageAlt?: string;
+  ogType?: string;
+  canonical?: string;
+  noindex?: boolean;
+}
+
+// Shared HTML shell. Every page sets its own title/description so the two
+// legal pages and the landing page each carry distinct, crawlable metadata.
+const {
+  title,
+  description = SITE_DESCRIPTION,
+  breadcrumbs = [],
+  faq = [],
+  image,
+  imageAlt,
+  ogType,
+  canonical,
+  noindex,
+} = Astro.props;
+const pageTitle = title ? `${title} · ${SITE_NAME}` : SITE_TITLE;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Inter, Space Grotesk and IBM Plex Mono are the app's typefaces.
+         Loaded from Google Fonts so the site needs no font build step; the
+         fallback stacks in global.css cover a failure. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    />
+    <SeoHead
+      title={pageTitle}
+      description={description}
+      breadcrumbs={breadcrumbs}
+      faq={faq}
+      image={image}
+      imageAlt={imageAlt}
+      ogType={ogType}
+      canonical={canonical}
+      noindex={noindex}
+    />
+    <!-- Reveals start content at opacity 0; without JS this keeps it readable. -->
+    <noscript>
+      <style>
+        [data-animate],
+        [data-stagger] > * {
+          opacity: 1;
+          animation: none;
+        }
+      </style>
+    </noscript>
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <Header />
+    <main class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+    <script>
+      import Lenis from "lenis";
+
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
+      // Scroll-in reveals: mark each block visible the first time it enters
+      // the viewport; CSS does the fading.
+      const blocks = document.querySelectorAll(
+        "[data-animate], [data-stagger]",
+      );
+      const reveal = (el: Element) => el.classList.add("is-visible");
+
+      if (reduced || !("IntersectionObserver" in window)) {
+        blocks.forEach(reveal);
+      } else {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                reveal(entry.target);
+                observer.unobserve(entry.target);
+              }
+            }
+          },
+          { rootMargin: "0px 0px -10% 0px" },
+        );
+        blocks.forEach((el) => observer.observe(el));
+      }
+
+      // Lenis smooth scrolling, with same-page anchor clicks routed through
+      // lenis.scrollTo so "#how-it-works" eases instead of jumping. Skipped
+      // under reduced motion, where native scroll wins.
+      if (!reduced) {
+        const lenis = new Lenis({
+          duration: 1.2,
+          easing: (t: number) => Math.min(1, 1.001 - 2 ** (-10 * t)),
+          smoothWheel: true,
+          touchMultiplier: 2,
+        });
+
+        document.addEventListener(
+          "click",
+          (event) => {
+            const anchor = (event.target as HTMLElement).closest("a");
+            if (
+              !anchor?.hash ||
+              anchor.origin !== window.location.origin ||
+              anchor.pathname !== window.location.pathname
+            ) {
+              return;
+            }
+            event.preventDefault();
+            lenis.scrollTo(anchor.hash, {
+              offset: -20,
+              duration: 1.8,
+              easing: (t: number) =>
+                t === 1 ? 1 : 1 - 2 ** (-10 * t),
+              onComplete: () => {
+                window.history.pushState(null, "", anchor.hash);
+              },
+            });
+          },
+          true,
+        );
+
+        const frame = (time: number) => {
+          lenis.raf(time);
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }
+    </script>
+  </body>
+</html>

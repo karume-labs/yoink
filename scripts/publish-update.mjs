@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// Publishes the Android release files for the site and for the in-app updater.
+//
+// What it does:
+//  1. copies the release APK to apps/www/public/updates/
+//  2. writes apps/www/public/updates/android.json (the file the app reads at
+//     startup to know a newer build exists)
+//  3. prints the `gh release` command that uploads the same files to GitHub
+//
+// Run it after `bun run build:apk` in the repo root. Nothing here pushes or
+// uploads by itself.
+
+import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const appJson = JSON.parse(
+  readFileSync(join(root, "apps/mobile/app.json"), "utf8"),
+).expo;
+// The version comes from app.json by default. UPDATE_VERSION and
+// UPDATE_VERSION_CODE let a run publish an already built APK whose native
+// version is older than app.json (a bump that was not prebuilt yet).
+const version = process.env.UPDATE_VERSION ?? appJson.version;
+const versionCode = Number(
+  process.env.UPDATE_VERSION_CODE ?? appJson.android?.versionCode ?? 1,
+);
+const apkDir = join(root, "apps/mobile/android/app/build/outputs/apk/release");
+const outDir = join(root, "apps/www/public/updates");
+// The site does not carry the APKs (see .gitignore), so the default download
+// place is the GitHub Release for this version. UPDATE_BASE_URL points a run at
+// another host, such as a local test server.
+const baseUrl =
+  process.env.UPDATE_BASE_URL ??
+  `https://github.com/karume-labs/yoink/releases/download/v${version}`;
+
+// Yoink builds one arm64-only APK (see apps/mobile/plugins/withArmOnly.ts). If
+// ABI splits are added later, each split file copies under its own key.
+const SPLITS = [
+  { key: "arm64-v8a", from: "app-arm64-v8a-release.apk" },
+  { key: "armeabi-v7a", from: "app-armeabi-v7a-release.apk" },
+  { key: "x86_64", from: "app-x86_64-release.apk" },
+  { key: "universal", from: "app-universal-release.apk" },
+];
+const SINGLE = {
+  key: "arm64-v8a",
+  from: "app-release.apk",
+  out: "yoink-arm64-v8a-release.apk",
+};
+
+const sha256 = (path) =>
+  createHash("sha256").update(readFileSync(path)).digest("hex");
+
+mkdirSync(outDir, { recursive: true });
+
+const splitFiles = SPLITS.filter(({ from }) => existsSync(join(apkDir, from)));
+const entries =
+  splitFiles.length > 0
+    ? splitFiles.map((entry) => ({ ...entry, out: entry.from }))
+    : [SINGLE];
+
+const apks = {};
+for (const entry of entries) {
+  const source = join(apkDir, entry.from);
+  if (!existsSync(source)) {
+    console.error(`missing ${entry.from} in ${apkDir}`);
+    process.exit(1);
+  }
+  const target = join(outDir, entry.out);
+  copyFileSync(source, target);
+  const { size } = statSync(target);
+  apks[entry.key] = {
+    url: `${baseUrl}/${entry.out}`,
+    size,
+    sha256: sha256(target),
+  };
+  console.log(`${entry.out.padEnd(34)} ${(size / 1024 / 1024).toFixed(1)} MB`);
+}
+
+const manifest = {
+  app: "yoink",
+  version,
+  versionCode,
+  minimumVersionCode: Number(process.env.MINIMUM_VERSION_CODE ?? 1),
+  releasedAt: new Date().toISOString(),
+  notes: (process.env.UPDATE_NOTES ?? "").split("|").filter(Boolean),
+  apks,
+};
+
+writeFileSync(
+  join(outDir, "android.json"),
+  `${JSON.stringify(manifest, null, 2)}\n`,
+);
+console.log(
+  `\nwrote ${join("apps/www/public/updates", "android.json")} for ${version} (${versionCode})`,
+);
+
+const assets = entries
+  .map((entry) => join("apps/www/public/updates", entry.out))
+  .join(" ");
+console.log(
+  `\nUpload the same files to the release when you are ready:\n  gh release create v${version} ${assets} --title "Yoink ${version}" --notes "..."`,
+);

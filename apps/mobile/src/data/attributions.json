@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-27T00:00:00Z",
+  "enabled": true,
+  "items": [
+    {
+      "id": "pennywise",
+      "name": "Pennywise",
+      "tagline": "Know where your money goes.",
+      "url": "https://pennywise.karume.one",
+      "iconAsset": "pennywise",
+      "category": "app",
+      "placements": ["queue_empty", "history_empty"],
+      "priority": 10,
+      "enabled": true
+    },
+    {
+      "id": "seiyuu",
+      "name": "Seiyuu",
+      "tagline": "The Shazam for Japanese Voice Actors",
+      "url": "https://seiyuu.karume.one",
+      "iconAsset": "seiyuu",
+      "category": "app",
+      "placements": ["queue_empty", "history_empty"],
+      "priority": 10,
+      "enabled": true
+    },
+    {
+      "id": "doki",
+      "name": "Doki",
+      "tagline": "Turn agricultural waste into a traceable asset.",
+      "url": "https://doki.karume.one",
+      "iconAsset": "doki",
+      "category": "app",
+      "placements": ["queue_empty", "history_empty"],
+      "priority": 10,
+      "enabled": true
+    },
+    {
+      "id": "cue",
+      "name": "Cue",
+      "tagline": "Movies, TV shows and clips, streamed or downloaded.",
+      "url": "https://cue.karume.one",
+      "iconAsset": "cue",
+      "category": "app",
+      "placements": ["queue_empty", "history_empty"],
+      "priority": 5,
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+---
+title: "Choosing formats and preferences"
+description: "How video, carousels, images and audio work, and how to save defaults so good links take one tap."
+date: 2026-12-26
+readingTime: "4 min read"
+---
+
+import Callout from "@/components/blog/Callout.astro";
+
+Yoink asks what you want from a link before it fetches anything. That is what
+lets one app handle a single video, a ten-photo carousel and an audio track
+without guessing.
+
+## The format choices
+
+- **Auto** saves video when available, otherwise photos, otherwise audio.
+- **Video** saves the best video available for the quality you picked. If the
+  post also carries an audio track, you can keep that too.
+- **Images** saves photos from a post or carousel. Turn on **Download all
+  carousel items** to keep the whole set, or turn it off to save the first item
+  only.
+- **Audio** saves an audio-only file in the format you choose, such as MP3,
+  M4A or Opus, when the source and resolver provide one.
+
+## Quality and audio
+
+The preferences sheet shows the quality choices the source offered. Pick a
+lower quality if you are saving space or on a slow connection. For carousels,
+**Include audio** decides whether Yoink also saves the post's sound alongside
+the photos.
+
+<Callout title="Defaults are yours">
+  Open **Settings** to choose the media type, video quality, audio format,
+  carousel behaviour and retry policy Yoink uses when you turn off **Ask before
+  downloading**.
+</Callout>
+
+## Ask every time, or one tap
+
+Leave **Ask before downloading** on and every link opens the preferences sheet.
+Turn it off and Yoink uses your saved defaults immediately, which is handy when
+you mostly save one kind of thing.
+
+## Retries and failures
+
+Downloads run one at a time in the queue. If a fetch fails, Yoink backs off and
+retries automatically according to **Max automatic retries** in Settings. When
+it still cannot finish, the job stays in the Queue tab under **Failed** so you
+can tap Retry, Retry all failed, or Clear failed. Nothing disappears silently.
+
+## Where the settings live
+
+Everything in Settings, including your resolver URL and any Instagram cookie,
+is stored on the phone. The History tab is a local SQLite record you can search,
+share from or clear at any time.

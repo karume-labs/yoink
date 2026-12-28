@@ -1,0 +1,100 @@
+---
+import SocialIcon from "@/components/SocialIcon.astro";
+import { KARUME_LABS_URL } from "@/lib/constants";
+import { SOCIAL_LINKS } from "@/lib/socials";
+
+const WRITING = [
+  "Hi. I build software for a living and this app is the one I wanted for myself. I save things I want to keep: a clip from a talk, a recipe video, a photo set a friend posted, a song someone sent me. Most downloaders were either full of ads, tied to an account, or only handled one site.",
+  "So Yoink is a tool, not a service. It reads the link, asks what you want, and saves it to your own phone. It keeps your history, retries the awkward jobs, and stays out of the way. When I am not building it, I am probably using it to save something I will watch or read later.",
+];
+---
+
+<section
+  id="developer"
+  class="border-t border-border bg-background"
+  data-animate
+>
+  <div class="mx-auto max-w-5xl px-6 py-20">
+    <h2 class="font-display text-3xl font-bold text-foreground">
+      Behind the app
+    </h2>
+    <div class="mt-10 grid gap-8 md:grid-cols-2" data-stagger>
+      <div
+        class="border border-border bg-card p-6 transition-colors duration-300 hover:border-muted-foreground sm:p-8"
+      >
+        <div
+          class="mx-auto aspect-square w-full max-w-64 overflow-hidden rounded-md border border-border"
+        >
+          <img
+            src="/daniel-karume.webp"
+            alt="Daniel Karume"
+            class="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-105"
+            loading="lazy"
+          />
+        </div>
+        <div class="mt-6 text-center">
+          <p class="font-semibold tracking-wide text-foreground">KARUME</p>
+          <p class="mt-1 text-sm uppercase tracking-wide text-muted-foreground">
+            Software Engineer & Maker of Yoink
+          </p>
+          <a
+            href={KARUME_LABS_URL}
+            rel="noopener noreferrer"
+            target="_blank"
+            class="mt-4 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <img
+              src="/karume-labs.png"
+              alt="Karume Labs"
+              width="24"
+              height="24"
+              loading="lazy"
+              class="h-6 w-6 object-contain"
+            />
+            <span>Karume Labs</span>
+          </a>
+          <ul
+            class="mt-5 flex flex-wrap justify-center gap-2.5"
+            aria-label="Social links"
+          >
+            {
+              SOCIAL_LINKS.map((link) => (
+                <li>
+                  <a
+                    href={link.href}
+                    rel={link.href.startsWith("http")
+                      ? "noopener noreferrer"
+                      : undefined}
+                    target={link.href.startsWith("http") ? "_blank" : undefined}
+                    aria-label={link.label}
+                    title={link.label}
+                    class="inline-flex size-10 items-center justify-center rounded-md border border-border text-foreground transition-colors hover:border-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    <SocialIcon name={link.id} />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+
+      <div
+        class="flex flex-col justify-center gap-6 border border-border bg-card p-6 sm:p-8"
+      >
+        {
+          WRITING.map((paragraph) => (
+            <p class="leading-relaxed text-muted-foreground">{paragraph}</p>
+          ))
+        }
+        <div class="border-t border-border pt-6">
+          <blockquote class="border-l-2 border-primary pl-4">
+            <p class="text-sm italic text-foreground">
+              "I just never thought I couldn't."
+            </p>
+          </blockquote>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

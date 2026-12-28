@@ -1,0 +1,59 @@
+---
+// What the app actually does, in the order a person meets it. Every claim here
+// is a screen that exists in apps/mobile.
+const FEATURES = [
+  {
+    title: "Paste, share, save",
+    body: "Drop a link on the Home tab or share one to Yoink from another app. Yoink reads the page, finds the media and shows what it found before you commit.",
+  },
+  {
+    title: "Every format",
+    body: "Videos, Instagram and TikTok carousels, single photos, audio-only tracks, and carousels with or without their audio. Pick exactly what you want per download.",
+  },
+  {
+    title: "Major sources built in",
+    body: "YouTube, Instagram, TikTok, X/Twitter, Reddit and direct media links are extracted on the phone, with a generic fallback for simple pages. The optional resolver adds Facebook, LinkedIn, Pinterest, Threads, Snapchat, Vimeo, Twitch and SoundCloud.",
+  },
+  {
+    title: "Preferences that stick",
+    body: "Choose video quality, audio format, carousel behaviour and whether to include audio. Save your defaults in Settings, or have Yoink ask every time.",
+  },
+  {
+    title: "Retries and a real queue",
+    body: "Downloads run one at a time and survive a restart. Failures back off and retry automatically, then wait in the Queue tab for Retry, Retry all or Clear failed.",
+  },
+  {
+    title: "Local history and album",
+    body: "Every save lands in the Yoink album in your gallery. A local SQLite history lets you search, open, share or delete it later without any server.",
+  },
+];
+---
+
+<section id="features" class="border-t border-border" data-animate>
+  <div class="mx-auto max-w-5xl px-6 py-20">
+    <h2 class="font-display text-3xl font-bold text-foreground">
+      What it does
+    </h2>
+    <p class="mt-3 max-w-2xl text-muted-foreground">
+      A downloader with a memory: it keeps your formats, your queue and your
+      history on the phone.
+    </p>
+    <div
+      class="mt-10 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3"
+      data-stagger
+    >
+      {
+        FEATURES.map((feature) => (
+          <div class="bg-card p-8">
+            <h3 class="text-lg font-semibold text-foreground">
+              {feature.title}
+            </h3>
+            <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+              {feature.body}
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>

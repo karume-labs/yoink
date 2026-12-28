@@ -12,8 +12,9 @@
       "!node_modules",
       "!dist",
       "!build",
-      "!src/components/ui/*",
-      "!assets/*",
+      "!apps/mobile/src/components/ui/*",
+      "!apps/mobile/assets/*",
+      "!apps/www/src/**/*.astro",
       "!**/*.svg"
     ]
   },
@@ -47,7 +48,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/components/ui/**"],
+      "includes": ["apps/mobile/src/components/ui/**"],
       "linter": {
         "enabled": false
       },

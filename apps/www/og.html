@@ -1,0 +1,157 @@
+<!doctype html>
+<!--
+  The source of the two default share cards in public/: og.png and twitter.png.
+  Both are 1200x630 brand cards: the Yoink mark and tagline in the middle, and
+  a bottom banner with the Yoink mark, site address and Karume Labs mark.
+
+  To make them again: serve the apps/www directory, open `/og.html`, screenshot
+  the `.card` element, and save it over both public/og.png and public/twitter.png.
+  The card fills the 1200x630 page, so the capture needs no crop.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Yoink - Open Graph image</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: #000000;
+      }
+
+      .card {
+        width: 1200px;
+        height: 630px;
+        display: flex;
+        flex-direction: column;
+        background: #000000;
+        color: #ffffff;
+        overflow: hidden;
+        font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+      }
+
+      .art {
+        height: 534px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+      }
+
+      .mark {
+        width: 84px;
+        height: 84px;
+        object-fit: contain;
+      }
+
+      .name {
+        font-family: "Space Grotesk", "Inter", ui-sans-serif, system-ui,
+          sans-serif;
+        font-size: 108px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+
+      .tagline {
+        font-size: 34px;
+        color: #b23e9e;
+      }
+
+      .meta {
+        font-size: 22px;
+        color: #a3a3a3;
+      }
+
+      .banner {
+        height: 96px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 44px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        background: #0a0a0a;
+      }
+
+      .side {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .brand {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .studio {
+        font-size: 24px;
+        font-weight: 600;
+        color: #b23e9e;
+      }
+
+      .site {
+        font-size: 22px;
+        color: #a3a3a3;
+      }
+
+      .yoink-mark {
+        width: 40px;
+        height: 40px;
+        display: block;
+      }
+
+      .studio-mark {
+        width: 42px;
+        height: 42px;
+        display: block;
+        object-fit: contain;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="art">
+        <img
+          class="mark"
+          src="src/assets/share/yoink-mark.png"
+          alt="Yoink logo"
+        />
+        <p class="name">Yoink</p>
+        <p class="tagline">Every link. Every format. Yours to keep.</p>
+        <p class="meta">Videos, carousels, photos and audio, straight to your gallery.</p>
+      </div>
+      <div class="banner">
+        <div class="side">
+          <img
+            class="yoink-mark"
+            src="src/assets/share/yoink-mark.png"
+            alt="Yoink logo"
+          />
+          <span class="brand">Yoink</span>
+        </div>
+        <span class="site">https://yoink.karume.one</span>
+        <div class="side">
+          <span class="studio">Karume Labs</span>
+          <img
+            class="studio-mark"
+            src="src/assets/share/karume-labs.png"
+            alt="Karume Labs logo"
+          />
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

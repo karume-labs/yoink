@@ -1,0 +1,65 @@
+---
+title: "Getting started with Yoink"
+description: "Install the APK, paste or share your first link, and save it to your gallery in four steps."
+date: 2026-12-27
+readingTime: "3 min read"
+---
+
+import Callout from "@/components/blog/Callout.astro";
+import Step from "@/components/blog/Step.astro";
+import Steps from "@/components/blog/Steps.astro";
+
+Yoink is a downloader that runs on your phone. It takes a link you already
+have, works out what media is behind it, and saves the format you pick to your
+gallery. There is no account to create and no Yoink server between you and the
+file.
+
+## Install the APK
+
+Download the latest APK from [GitHub Releases](https://github.com/karume-labs/yoink/releases/latest)
+or the [home page](/#get-the-app). Android asks once whether your browser may
+install apps; allow it for that browser, then open the downloaded file and
+install.
+
+<Callout title="One build today">
+  Yoink ships a single 64-bit ARM APK. That covers almost every Android phone
+  from the last eight years. The app names Android 7.0 as its minimum.
+</Callout>
+
+## Save your first link
+
+<Steps>
+  <Step title="Copy a link or share it">
+    Copy a link from a supported site, or use the share sheet in that app and
+    choose Yoink. On the Home tab you can also paste straight into the link box.
+  </Step>
+  <Step title="Let Yoink read the page">
+    YouTube, Instagram, TikTok, X, Reddit and direct links are extracted on
+    the phone. Yoink shows the cover, the platform and what it found before the
+    download starts.
+  </Step>
+  <Step title="Pick a format">
+    The preferences sheet opens with Video, Image and Audio options. Choose the
+    quality, audio format or carousel items you want, then tap Download.
+  </Step>
+  <Step title="Find it in your gallery">
+    Saved files land in the **Yoink** album in your gallery. The Queue tab shows
+    progress and retries, and the History tab keeps a searchable local record.
+  </Step>
+</Steps>
+
+## If a link does not work
+
+Sites change their pages. YouTube, Instagram, TikTok, X, Reddit and direct
+links are extracted on the phone first. If a site needs server-side help, add a
+Cobalt-compatible resolver in **Settings > Media resolver**. It is optional, and
+you can point it at your own instance or leave it at the default.
+
+Instagram stories and some richer carousel or audio metadata need a logged-in
+session. Add an Instagram `sessionid` cookie in **Settings > Instagram
+session** when you need them. It is stored only on your phone.
+
+## Next
+
+- [Choosing formats and preferences](/blog/formats-and-preferences)
+- [Where your links go](/blog/privacy-and-sources)

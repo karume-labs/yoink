@@ -1,0 +1,47 @@
+---
+/**
+ * How a page looks when someone shares it, and nothing else.
+ *
+ * The default card is `public/og.png` at 1200x630. The width and height are
+ * declared rather than left to the scraper so a preview lays out immediately.
+ */
+import { SITE_URL } from "@/lib/constants";
+import { buildShareTags } from "@/lib/sharePreview";
+
+interface Props {
+  title: string;
+  description: string;
+  canonical: URL;
+  image?: string;
+  imageAlt?: string;
+  ogType?: string;
+}
+
+const {
+  title,
+  description,
+  canonical,
+  image,
+  imageAlt,
+  ogType = "website",
+} = Astro.props;
+const tags = buildShareTags({
+  title,
+  description,
+  canonical,
+  image,
+  imageAlt,
+  ogType,
+  site: Astro.site ?? new URL(SITE_URL),
+});
+---
+
+{
+  tags.map((tag) =>
+    tag.property ? (
+      <meta property={tag.property} content={tag.content} />
+    ) : (
+      <meta name={tag.name} content={tag.content} />
+    ),
+  )
+}

@@ -1,0 +1,211 @@
+---
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { APP_VERSION, DOWNLOAD_URL, REPO_URL } from "@/lib/constants";
+
+// The main question this page answers. Kept honest: the build ships as an APK
+// from GitHub Releases, not from a store, because there is no store listing yet.
+const PLATFORMS = [
+  {
+    name: "Android",
+    status: "Available now",
+    detail:
+      "Direct APK for 64-bit ARM phones. Android 7.0 or newer. The app updates itself from inside the app too.",
+    href: DOWNLOAD_URL,
+    action: "Download the APK",
+    available: true,
+  },
+  {
+    name: "Google Play",
+    status: "Not yet",
+    detail:
+      "A store listing needs a review and an account. Until then the APK is the way.",
+    href: null,
+    action: null,
+    available: false,
+  },
+  {
+    name: "iPhone",
+    status: "Not yet",
+    detail:
+      "Yoink is built for Android first. iOS needs its own share extension and gallery work.",
+    href: null,
+    action: null,
+    available: false,
+  },
+];
+
+// Sizes come from the update file the release script writes, so the page never
+// shows a number that is out of date. Without the file the size is left out
+// and the page still builds.
+const manifestPath = join(process.cwd(), "public/updates/android.json");
+const manifest = existsSync(manifestPath)
+  ? JSON.parse(readFileSync(manifestPath, "utf8"))
+  : null;
+
+const sizeFor = (key: string): string | null => {
+  const size = manifest?.apks?.[key]?.size;
+  return typeof size === "number" && size > 0
+    ? `${(size / 1024 / 1024).toFixed(1)} MB`
+    : null;
+};
+
+// The file itself lives where the update file points: the GitHub release. A
+// copy on this site would break the link every time a new release goes out.
+const hrefFor = (key: string): string =>
+  manifest?.apks?.[key]?.url ?? DOWNLOAD_URL;
+
+const file = {
+  key: "arm64-v8a",
+  file: "yoink-arm64-v8a-release.apk",
+  label: "64-bit ARM",
+  who: "Almost every Android phone made in the last eight years. Yoink is built for 64-bit ARM.",
+};
+
+const STEPS = [
+  {
+    title: "Download the file",
+    body: "Tap Download for Android above. The APK is the same file the release build writes, so you always get the newest build.",
+  },
+  {
+    title: "Allow the install",
+    body: "Android asks once whether this source may install apps. Allow it for the browser you used, then open the file and install.",
+  },
+  {
+    title: "Paste or share a link",
+    body: "Paste a link on the Home tab, or share it to Yoink from another app. Yoink reads the link and finds the media for you.",
+  },
+  {
+    title: "Pick a format and save",
+    body: "Choose video, image or audio, quality, carousel items and whether to keep audio. The file lands in your gallery's Yoink album.",
+  },
+];
+---
+
+<section id="get-the-app" class="border-t border-border" data-animate>
+  <div class="mx-auto max-w-5xl px-6 py-20">
+    <p class="text-sm uppercase tracking-widest text-primary">Where to get it</p>
+    <h2 class="mt-4 font-display text-3xl font-bold text-foreground">
+      Install Yoink
+    </h2>
+    <p class="mt-3 max-w-2xl text-muted-foreground">
+      Yoink is free and ships as a direct APK. The download page is the
+      repository releases page, so every build is the same file the code
+      produces. The newest build is {APP_VERSION}.
+    </p>
+
+    <div class="mt-10 grid gap-px bg-border sm:grid-cols-3" data-stagger>
+      {
+        PLATFORMS.map((platform) => (
+          <div class="flex flex-col bg-card p-8">
+            <div class="flex items-baseline justify-between gap-3">
+              <h3 class="text-lg font-semibold text-foreground">
+                {platform.name}
+              </h3>
+              <span
+                class:list={[
+                  "rounded-xs px-2 py-1 text-xs font-semibold",
+                  platform.available
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
+                ]}
+              >
+                {platform.status}
+              </span>
+            </div>
+            <p class="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">
+              {platform.detail}
+            </p>
+            {platform.href && (
+              <a
+                href={platform.href}
+                rel="noopener noreferrer"
+                target="_blank"
+                class="mt-6 inline-block rounded-md bg-primary px-4 py-2.5 text-center text-sm font-semibold text-primary-foreground transition-colors hover:bg-orchid"
+              >
+                {platform.action}
+              </a>
+            )}
+          </div>
+        ))
+      }
+    </div>
+
+    <h3 class="mt-16 text-lg font-semibold text-foreground">
+      Which file do I download?
+    </h3>
+    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+      There is one file today: a 64-bit ARM APK that fits almost every Android
+      phone from the last eight years. Yoink ships the native libraries for that
+      processor only, so the download stays as small as possible.
+    </p>
+
+    <div class="mt-6 overflow-hidden rounded-md border border-border">
+      <div
+        class="flex flex-col gap-3 border-b border-border bg-card p-5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div class="min-w-0">
+          <p class="flex flex-wrap items-baseline gap-2 text-sm font-semibold text-foreground">
+            {file.label}
+            <span class="font-normal text-muted-foreground">{file.file}</span>
+          </p>
+          <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
+            {file.who}
+          </p>
+        </div>
+        <div class="flex shrink-0 items-center gap-4">
+          {sizeFor(file.key) && (
+            <span class="text-sm text-muted-foreground">
+              {sizeFor(file.key)}
+            </span>
+          )}
+          <a
+            href={hrefFor(file.key)}
+            rel="noopener noreferrer"
+            class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-orchid"
+          >
+            Download
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="mt-16 text-lg font-semibold text-foreground">Releases</h3>
+    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+      Yoink asks the update server for a newer build at every start, and from
+      About in the app at any time. When one exists it shows the version, the
+      notes and the download size before anything is fetched. It downloads the
+      file in the app, then hands it to the Android installer. "Later" hides the
+      offer for a day, and "Skip this version" hides it until the next one. You
+      never need to come back to this page to stay current.
+    </p>
+
+    <ol class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4" data-stagger>
+      {
+        STEPS.map((step, i) => (
+          <li>
+            <span class="font-display text-2xl font-bold text-primary">
+              {i + 1}
+            </span>
+            <h3 class="mt-3 font-semibold text-foreground">{step.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
+              {step.body}
+            </p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <p class="mt-10 text-sm text-muted-foreground">
+      Want the source instead of the file?
+      <a
+        href={REPO_URL}
+        rel="noopener noreferrer"
+        target="_blank"
+        class="text-primary underline underline-offset-2 hover:text-orchid"
+      >
+        The app is on GitHub.
+      </a>
+    </p>
+  </div>
+</section>

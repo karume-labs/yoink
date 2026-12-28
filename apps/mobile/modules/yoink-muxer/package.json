@@ -1,0 +1,7 @@
+{
+  "name": "yoink-muxer",
+  "version": "1.0.0",
+  "description": "On-device MP4 video + audio muxer for Yoink",
+  "license": "0BSD",
+  "main": "src/index.ts"
+}

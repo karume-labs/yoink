@@ -1,0 +1,130 @@
+---
+import SocialIcon from "@/components/SocialIcon.astro";
+import {
+  KARUME_LABS_URL,
+  NAV_ITEMS,
+  REPO_URL,
+  SITE_NAME,
+  TAGLINE,
+} from "@/lib/constants";
+import { AUTHOR, STUDIO_NAME } from "@/lib/seo";
+import { SOCIAL_LINKS } from "@/lib/socials";
+---
+
+<!-- Site footer. Mirrors the header nav plus the social links, and closes with
+     the project note: who built the app and what it does not own. -->
+<footer class="border-t border-border">
+  <div
+    class="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-10 text-sm text-muted-foreground sm:flex-row sm:items-start sm:justify-between"
+  >
+    <div class="flex flex-col gap-1">
+      <span class="font-display text-lg font-bold text-foreground"
+        >{SITE_NAME}</span
+      >
+      <span>{TAGLINE}</span>
+      <span class="mt-3 max-w-sm text-xs leading-relaxed">
+        Yoink hosts no media. It saves what you point it at to your own device.
+        Download only what you have the right to keep.
+      </span>
+    </div>
+    <div class="flex flex-col gap-4 sm:items-end">
+      <nav aria-label="Footer">
+        <ul class="flex flex-wrap items-center gap-6">
+          {
+            NAV_ITEMS.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  class="transition-colors hover:text-foreground"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <ul class="flex flex-wrap items-center gap-2" aria-label="Social links">
+        {
+          SOCIAL_LINKS.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                rel={link.href.startsWith("http")
+                  ? "noopener noreferrer"
+                  : undefined}
+                target={link.href.startsWith("http") ? "_blank" : undefined}
+                aria-label={link.label}
+                title={link.label}
+                class="inline-flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <SocialIcon name={link.id} class="h-4 w-4" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+
+  <div class="border-t border-border/60">
+    <div
+      class="mx-auto max-w-5xl px-6 py-6 text-xs leading-relaxed text-muted-foreground"
+    >
+      <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span
+          class="text-[11px] font-semibold tracking-widest text-foreground/70 uppercase"
+          >Credits</span
+        >
+        <a
+          href={KARUME_LABS_URL}
+          rel="noopener noreferrer"
+          target="_blank"
+          aria-label="Karume Labs"
+          class="inline-flex shrink-0 items-center gap-2 text-foreground transition-colors hover:text-primary"
+        >
+          <img
+            src="/karume-labs.png"
+            alt=""
+            width="28"
+            height="28"
+            loading="lazy"
+            class="h-7 w-7 object-contain"
+          />
+          <span class="font-semibold">{STUDIO_NAME}</span>
+        </a>
+        <span>
+          Yoink is built by <a
+            href={REPO_URL}
+            rel="noopener noreferrer"
+            target="_blank"
+            class="underline transition-colors hover:text-foreground"
+            >{AUTHOR}</a
+          > at <a
+            href={KARUME_LABS_URL}
+            rel="noopener noreferrer"
+            target="_blank"
+            class="underline transition-colors hover:text-foreground"
+            >{STUDIO_NAME}</a
+          >. Icons by Tabler Icons, and the optional resolver is compatible with
+          the open-source Cobalt project.
+        </span>
+      </p>
+      <p class="mt-3">
+        <span
+          class="mr-3 text-[11px] font-semibold tracking-widest text-foreground/70 uppercase"
+          >Notices</span
+        >
+        <span>
+          Yoink does not host, store or distribute any media. You are
+          responsible for what you choose to download.
+          <a
+            href="/copyright"
+            class="ml-1 underline transition-colors hover:text-foreground"
+            >Copyright and takedown</a
+          >.
+        </span>
+      </p>
+    </div>
+  </div>
+</footer>

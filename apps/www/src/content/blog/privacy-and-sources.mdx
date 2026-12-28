@@ -1,0 +1,48 @@
+---
+title: "Where your links go"
+description: "A plain inventory of what Yoink keeps on your phone and the few times it talks to the internet."
+date: 2026-12-25
+readingTime: "3 min read"
+---
+
+import Callout from "@/components/blog/Callout.astro";
+
+Yoink has no account, no analytics and no Yoink server that holds your media.
+That makes the privacy story short enough to list properly.
+
+## What stays on the phone
+
+- **The queue and history.** Pending jobs, failures and the local SQLite
+  history of what you saved live in the app's private storage.
+- **Preferences.** Download defaults, notification choice, retry count, resolver
+  URL and API key, and the optional Instagram cookie.
+- **Your files.** Saved media goes to the Yoink album in the gallery. Yoink does
+  not upload it anywhere.
+
+## What goes online
+
+1. **The site you downloaded from.** Your phone fetches the page and media
+   directly from the address behind the link. Those sites see your IP address,
+   like any web request.
+2. **An optional resolver.** If you configure one, Yoink sends links that need
+   server-side extraction to the resolver address you set. If you added an API
+   key, it goes to that resolver too.
+3. **Instagram, only if you added a cookie.** A session cookie is sent only when
+   downloading an Instagram link, and only to Instagram.
+4. **The update check.** At app start and from About, Yoink asks
+   `yoink.karume.one/updates/android.json` for a newer build. No identifier is
+   attached.
+5. **The credits list.** About lists other Karume Labs projects. The list is
+   fetched from a public GitHub file at most twice a day; its icons may load
+   from an allowed host. Nothing is reported back.
+
+<Callout title="Turn things off">
+  You can change the resolver URL and clear the resolver API key and Instagram
+  cookie in Settings, and turn off quiet credits cards in About > Karume Labs.
+  The update check is what keeps the app current, so it stays on.
+</Callout>
+
+## The long version
+
+The [privacy policy](/privacy) covers every item above in full, and the
+[copyright notice](/copyright) explains what Yoink does not own.

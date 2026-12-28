@@ -1,0 +1,54 @@
+---
+// The product claim, stated as an inventory: what is on the device and stays
+// there. Kept specific on purpose - "we care about privacy" is not a claim.
+const NEVER_LEAVES = [
+  {
+    title: "Your queue and history",
+    body: "Download jobs and the SQLite history of what you saved live in the app's private storage on the phone. There is no account to log into and no server holding a copy.",
+  },
+  {
+    title: "Your preferences",
+    body: "Default formats, quality, retry policy, resolver URL and optional Instagram session cookie are kept in local storage on the device.",
+  },
+  {
+    title: "Your files",
+    body: "Saved videos, photos and audio go to the Yoink album in your gallery. Yoink does not upload them anywhere.",
+  },
+  {
+    title: "Your resolver key",
+    body: "If you configure a Cobalt-compatible resolver and API key, they stay on the phone and are sent only to the resolver address you set.",
+  },
+];
+---
+
+<section id="privacy" class="border-t border-border bg-card" data-animate>
+  <div class="mx-auto max-w-5xl px-6 py-20">
+    <h2 class="font-display text-3xl font-bold text-foreground">
+      What stays on your phone
+    </h2>
+    <dl class="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2" data-stagger>
+      {
+        NEVER_LEAVES.map((item) => (
+          <div>
+            <dt class="font-semibold text-foreground">{item.title}</dt>
+            <dd class="mt-2 text-sm leading-relaxed text-muted-foreground">
+              {item.body}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="mt-10 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+      Four things do go online, and only when they have to: the public site you
+      pasted a link from, the optional resolver you configured, the update
+      check, and the small credits list. There is no analytics, no ad network
+      and no account system.
+      <a
+        href="/privacy"
+        class="text-primary underline underline-offset-2 hover:text-orchid"
+      >
+        Read the full privacy policy.
+      </a>
+    </p>
+  </div>
+</section>

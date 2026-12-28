@@ -1,0 +1,80 @@
+{
+  "expo": {
+    "name": "Yoink",
+    "slug": "yoink",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "yoink",
+    "ios": {
+      "bundleIdentifier": "com.karume-lab.yoink",
+      "userInterfaceStyle": "dark"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/images/adaptive-icon.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.karumelab.yoink",
+      "versionCode": 1,
+      "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
+      "userInterfaceStyle": "dark"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200
+        }
+      ],
+      "expo-font",
+      "expo-sqlite",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow Yoink to save videos to your gallery.",
+          "savePhotosPermission": "Allow Yoink to save videos to your gallery."
+        }
+      ],
+      [
+        "expo-sharing",
+        {
+          "appGroupId": "group.com.karume-lab.yoink",
+          "ios": {
+            "enabled": true,
+            "activationRule": {
+              "supportsWebUrlWithMaxCount": 1,
+              "supportsWebPageWithMaxCount": 1,
+              "supportsText": true
+            }
+          },
+          "android": {
+            "enabled": false
+          }
+        }
+      ],
+      "expo-background-task",
+      "expo-task-manager",
+      "./plugins/withAndroidShareService.ts",
+      "./plugins/withArmOnly.ts",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableBundleCompression": true
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

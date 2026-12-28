@@ -1,4 +1,4 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+# Learn more https://help.github.com/articles/ignoring-files
 
 # dependencies
 node_modules/
@@ -7,11 +7,8 @@ node_modules/
 .expo/
 dist/
 web-build/
-expo-env.d.ts
-uniwind-types.d.ts
 
 # Native
-.kotlin/
 *.orig.*
 *.jks
 *.p8
@@ -32,13 +29,26 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
 *.tsbuildinfo
 
-example
-
 # generated native folders
-/ios
-/android
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/uniwind-types.d.ts
+apps/mobile/expo-env.d.ts
+
+# Astro (apps/www)
+apps/www/.astro/
+apps/www/dist/
+apps/www/.vercel/
+
+# Release APKs for the site and the in-app updater are build output.
+apps/www/public/updates/*.apk
+
+# Local Expo module build output
+apps/mobile/modules/*/android/build/
+apps/mobile/modules/*/android/.gradle/
