@@ -19,12 +19,14 @@ const tagUrl = (version: string) => `${REPO_URL}/releases/tag/v${version}`;
 export const RELEASES: Release[] = [
   {
     version: "1.0.0",
-    date: "2026-12-27",
+    date: "2026-12-28",
     title: "Every link, every format, straight to your gallery",
     summary:
       "Multi-site extraction, per-download format preferences, a persistent retry queue, local history and in-app updates.",
     highlights: [
       "Download videos, photo carousels, single images and audio from YouTube, Instagram, TikTok, Facebook, LinkedIn, X/Twitter, Reddit, Pinterest and other major sites.",
+      "YouTube videos keep their sound: Yoink fetches the best video and m4a audio streams separately and muxes them into one MP4 on the phone.",
+      "Saved downloads can be re-downloaded from History or the Queue with one tap, even after the gallery file has been deleted.",
       "Choose video, image or audio and pick quality, audio format, carousel items and whether to keep the audio track in the download preferences sheet.",
       "Save default preferences in Settings, or leave Ask before downloading on to pick per link.",
       "On-device extraction for supported sites, with an optional Cobalt-compatible resolver for the rest and for higher qualities.",

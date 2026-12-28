@@ -10,7 +10,7 @@ export const FAQS: Faq[] = [
   {
     question: "What can Yoink download?",
     answer:
-      "Videos, photo carousels, single images and audio-only files from YouTube, Instagram, TikTok, Facebook, LinkedIn, X/Twitter, Reddit, Pinterest, Threads, Snapchat, Vimeo, Twitch, SoundCloud, direct media links and general web pages. YouTube, Instagram, TikTok, X, Reddit and direct links are extracted on your phone, with a generic on-device fallback for simple pages. An optional Cobalt-compatible resolver covers the rest and unlocks higher qualities.",
+      "Videos, photo carousels, single images and audio-only files from YouTube, Instagram, TikTok, Facebook, LinkedIn, X/Twitter, Reddit, Pinterest, Threads, Snapchat, Vimeo, Twitch, SoundCloud, direct media links and general web pages. YouTube, Instagram, TikTok, X, Reddit, Twitch clips and direct links are extracted on your phone, with a generic on-device fallback for simple pages. An optional Cobalt-compatible resolver covers the rest and unlocks higher qualities.",
   },
   {
     question: "Does Yoink host or provide any media?",
@@ -30,7 +30,7 @@ export const FAQS: Faq[] = [
   {
     question: "Do I need a resolver or API key?",
     answer:
-      "Not for YouTube, Instagram, TikTok, X, Reddit, direct links and most general pages: Yoink extracts those itself. A Cobalt-compatible resolver is optional and helps with sites like Facebook and LinkedIn, higher video qualities and audio conversion. You can leave the default URL, point it at your own Cobalt instance, or add an API key in Settings.",
+      "Not for YouTube, Instagram, TikTok, X, Reddit, Twitch clips, direct links and most general pages: Yoink extracts those itself. A Cobalt-compatible resolver is optional and helps with sites like Facebook and LinkedIn, higher video qualities and audio conversion. You can leave the default URL, point it at your own Cobalt instance, or add an API key in Settings.",
   },
   {
     question: "Why does it ask for an Instagram cookie?",
