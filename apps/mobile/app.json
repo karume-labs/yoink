@@ -17,7 +17,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.karumelab.yoink",
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
       "userInterfaceStyle": "dark"
     },

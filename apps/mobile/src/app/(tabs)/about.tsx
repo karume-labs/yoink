@@ -101,8 +101,8 @@ export default function AboutScreen() {
       <View className="mb-6 rounded-md border border-border/50 bg-card p-5">
         <Text className="text-sm leading-6 text-muted-foreground">
           Yoink is a personal media downloader for YouTube, Instagram, TikTok,
-          Facebook, LinkedIn, X, Reddit, Pinterest and other major sources. It
-          supports videos, carousels, photos, and audio with per-download
+          Facebook, X (Twitter), Pinterest, Twitch clips, and direct media
+          links. It supports videos, photos, and audio with per-download
           preferences, retries, and on-device history.
         </Text>
       </View>

@@ -13,11 +13,11 @@ const FEATURES = [
   {
     icon: IconLink,
     label:
-      "Share or paste links from YouTube, Instagram, TikTok, Facebook, LinkedIn, X and more",
+      "Share or paste links from YouTube, Instagram, TikTok, Facebook, X, Pinterest and more",
   },
   {
     icon: IconDownload,
-    label: "Download videos, carousels, photos and audio to your gallery",
+    label: "Download videos, photos and audio to your gallery",
   },
   { icon: IconShare, label: "Ready to repost to your WhatsApp status" },
 ];
@@ -54,8 +54,8 @@ export const WelcomeSlide: React.FC<WelcomeSlideProps> = ({ topInset }) => {
           variant="body"
           className="text-center leading-5 text-muted-foreground"
         >
-          Download videos, reels, carousels, photos and audio from YouTube,
-          Instagram, TikTok, Facebook, LinkedIn, X and other major sites.
+          Download videos, photos, and audio from YouTube, Instagram, TikTok,
+          Facebook, X, Pinterest, Twitch clips, and direct media links.
           Everything lands in a Yoink album in your gallery, ready to repost
           anywhere.
         </Text>

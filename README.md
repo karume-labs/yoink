@@ -3,10 +3,9 @@
 <sub><img src="apps/www/public/karume-labs.png" width="20" height="17" alt="" align="center" /> Made by <a href="https://karume.one">Karume Labs</a></sub>
 
 Yoink is a personal media downloader built with Expo and React Native. It saves
-videos, Instagram and TikTok carousels, photos and audio from YouTube, Instagram,
-TikTok, Facebook, LinkedIn, X/Twitter, Reddit, Pinterest and other major sites
-straight to your device's gallery. There is no account, no server holding your
-history, and no ads.
+videos, photos, and audio from YouTube, Instagram, TikTok, Facebook, X (Twitter),
+Pinterest, Twitch clips, and direct media links straight to your device's gallery.
+There is no account, no server holding your history, and no ads.
 
 This repository is a Bun workspace with two apps.
 
@@ -46,12 +45,12 @@ by `expo prebuild` and are not committed.
 
 ### Features
 
-- **All Major Sources**: YouTube, Instagram, TikTok, Facebook, LinkedIn, X/Twitter, Reddit, Pinterest, Threads, Snapchat, Vimeo, Twitch, SoundCloud, direct media links, and general web pages.
+- **Supported sources**: YouTube, Instagram, TikTok, Facebook, X (Twitter), Pinterest, Twitch clips, and direct media links.
 - **Every Media Type**: Videos, Instagram/TikTok carousels, photo posts, images, audio-only, and photo carousels with or without their audio track.
 - **Download Preferences Sheet**: Choose format, video quality, audio format, carousel items, and audio inclusion per link.
 - **Settings & Defaults**: Skip the preferences sheet and save your favourite defaults, notification preferences, resolver endpoint/API key, and Instagram session cookie.
 - **Retries & Failed Downloads**: Automatic retries with backoff, plus a persistent failed queue with manual retry, retry-all, and clear-failed actions.
-- **Local Extraction First**: YouTube, Instagram, TikTok, X, Reddit, direct links, and generic pages are extracted on-device. A configurable Cobalt-compatible resolver handles sites that need server-side extraction.
+- **Local Extraction First**: Supported links are extracted on-device. A configurable Cobalt-compatible resolver can be used for sites or formats that need server-side extraction.
 - **Queue System**: Downloads are processed sequentially in the background, including after app restarts.
 - **Download History**: Local SQLite history for videos, photos, and audio, with search, sharing, and deletion.
 - **Gallery Album**: Save downloads to a Yoink album in your gallery.
@@ -93,7 +92,7 @@ to Vercel when the Vercel secrets are set.
 
 ## Usage
 
-1. **Extract**: Copy a link from YouTube, Instagram, TikTok, Facebook, LinkedIn, X, Reddit, Pinterest, or another supported site.
+1. **Extract**: Copy a link from YouTube, Instagram, TikTok, Facebook, X, Pinterest, a Twitch clip, or a direct media link.
 2. **Download**: Open Yoink, paste the link into the input field, and hit submit. Choose your format in the preferences sheet, or share links directly to Yoink.
 3. **Preferences**: Leave "Ask before downloading" on to pick format/quality/items for each link, or turn it off in Settings to use your defaults immediately.
 4. **Instagram Stories**: Add your Instagram `sessionid` cookie in **Settings > Instagram session**. Add a resolver URL/API key under **Settings > Media resolver** for sites that require server-side extraction or higher video qualities.

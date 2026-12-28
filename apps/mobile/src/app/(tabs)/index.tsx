@@ -12,9 +12,7 @@ import {
   IconAlertTriangle,
   IconBrandFacebook,
   IconBrandInstagram,
-  IconBrandLinkedin,
   IconBrandPinterest,
-  IconBrandReddit,
   IconBrandTiktok,
   IconBrandX,
   IconBrandYoutube,
@@ -55,9 +53,7 @@ const SUPPORTED_PLATFORMS = [
   { label: "Instagram", icon: IconBrandInstagram },
   { label: "TikTok", icon: IconBrandTiktok },
   { label: "Facebook", icon: IconBrandFacebook },
-  { label: "LinkedIn", icon: IconBrandLinkedin },
   { label: "X", icon: IconBrandX },
-  { label: "Reddit", icon: IconBrandReddit },
   { label: "Pinterest", icon: IconBrandPinterest },
 ];
 
@@ -210,8 +206,9 @@ export default function HomeScreen() {
         Download Media
       </Text>
       <Text variant="body" className="mb-5 text-muted-foreground">
-        Paste a link from YouTube, Instagram, TikTok, Facebook, LinkedIn, X and
-        more. Videos, carousels, photos and audio all work.
+        Paste a link from YouTube, Instagram, TikTok, Facebook, X, Pinterest,
+        Twitch clips, or a direct media link. Videos, photos, and audio all
+        work.
       </Text>
 
       <View className="mb-3">

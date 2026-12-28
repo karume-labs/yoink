@@ -31,10 +31,11 @@ except for files you saved to your gallery or shared with another app.
 ## What leaves your device
 
 **The links you download.** When you paste or share a link, Yoink contacts the
-site that hosts it to read the page and fetch the media. YouTube, Instagram,
-TikTok, X, Reddit and direct media links are extracted on the phone, and the
-requests go directly to the site. The site sees the usual network information,
-such as your IP address, as any web request does.
+site that hosts it to read the page and fetch the media. Supported links
+(YouTube, Instagram, TikTok, Facebook, X, Pinterest, Twitch clips, and direct
+media links) are extracted on the phone, and the requests go directly to the
+site. The site sees the usual network information, such as your IP address, as
+any web request does.
 
 **The optional resolver.** If you configure a Cobalt-compatible resolver, Yoink
 sends the link to that address when it needs server-side extraction or higher
