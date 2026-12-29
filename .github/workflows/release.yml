@@ -75,13 +75,25 @@ jobs:
             exit 1
           fi
 
+      - name: Read release notes
+        id: notes
+        env:
+          VERSION: ${{ steps.app.outputs.version }}
+        run: |
+          NOTES=$(cd apps/www && bun -e '
+            const { RELEASES } = await import("./src/data/releases.ts");
+            const release = RELEASES.find((item) => item.version === process.env.VERSION);
+            process.stdout.write((release?.highlights ?? []).join("|"));
+          ')
+          echo "notes=$NOTES" >> "$GITHUB_OUTPUT"
+
       - name: Build release APK
         run: bun run build:apk
 
       - name: Publish update manifest
         env:
           UPDATE_BASE_URL: https://github.com/karume-labs/yoink/releases/download/v${{ steps.app.outputs.version }}
-          UPDATE_NOTES: ${{ github.event.inputs.notes || vars.UPDATE_NOTES }}
+          UPDATE_NOTES: ${{ github.event.inputs.notes || vars.UPDATE_NOTES || steps.notes.outputs.notes }}
           MINIMUM_VERSION_CODE: ${{ github.event.inputs.minimum_version_code || '1' }}
         run: bun run publish:android
 
@@ -89,19 +101,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.app.outputs.version }}
-          UPDATE_NOTES: ${{ github.event.inputs.notes || vars.UPDATE_NOTES }}
+          UPDATE_NOTES: ${{ github.event.inputs.notes || vars.UPDATE_NOTES || steps.notes.outputs.notes }}
         run: |
           TAG="v${VERSION}"
           APK="apps/www/public/updates/yoink-arm64-v8a-release.apk"
-          MANIFEST="apps/www/public/updates/android.json"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" "$MANIFEST" --clobber
+            gh release upload "$TAG" "$APK" --clobber
           else
-            NOTES="${UPDATE_NOTES//|/$'\n'}"
-            if [ -z "$NOTES" ]; then
+            if [ -z "$UPDATE_NOTES" ]; then
               NOTES="Yoink ${VERSION} for Android."
+            else
+              NOTES=$(printf '%s\n' "$UPDATE_NOTES" | tr '|' '\n' | sed 's/^/- /')
             fi
-            gh release create "$TAG" "$APK" "$MANIFEST" \
+            gh release create "$TAG" "$APK" \
               --title "Yoink ${VERSION}" \
               --notes "$NOTES"
           fi
@@ -112,7 +124,7 @@ jobs:
         run: |
           cp apps/www/public/updates/android.json /tmp/yoink-android.json
           git fetch origin main
-          git checkout -B main origin/main
+          git checkout -f -B main origin/main
           cp /tmp/yoink-android.json apps/www/public/updates/android.json
           git config user.name "karume-labs"
           git config user.email "danielkarume@outlook.com"

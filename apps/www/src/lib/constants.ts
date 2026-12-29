@@ -12,7 +12,7 @@ export const SITE_NAME = "Yoink";
 /** The Android application ID, used by the web manifest. */
 export const ANDROID_PACKAGE_NAME = "com.karumelab.yoink";
 
-export const TAGLINE = "Every link. Every format. Yours to keep.";
+export const TAGLINE = "Videos. Photos. Audio. Yours to keep.";
 
 /**
  * Where the Android build is published. GitHub Releases is the one place that

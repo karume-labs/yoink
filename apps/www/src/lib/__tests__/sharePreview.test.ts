@@ -6,7 +6,7 @@ const tagContent = (tags: ShareTag[], key: string) =>
 
 describe("buildShareTags", () => {
   const base = {
-    title: "Yoink - Every link. Every format. Yours to keep.",
+    title: "Yoink - Videos. Photos. Audio. Yours to keep.",
     description: "A private Android downloader.",
     canonical: new URL("https://yoink.karume.one/"),
     site: new URL("https://yoink.karume.one"),

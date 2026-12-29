@@ -20,7 +20,7 @@ export const RELEASES: Release[] = [
   {
     version: "1.0.0",
     date: "2026-12-28",
-    title: "Every link, every format, straight to your gallery",
+    title: "Videos, photos, and audio, straight to your gallery",
     summary:
       "On-device downloads for supported links, per-download format preferences, a persistent retry queue, local history, and in-app updates.",
     highlights: [

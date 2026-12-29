@@ -50,8 +50,10 @@ build; `android.json` is served by the site.
 
    The workflow refuses to publish a tag that does not match `app.json`, then
    builds the APK, runs `publish:android`, creates or updates the GitHub Release
-   with the APK and manifest, commits the new `android.json` to `main`, and
-   deploys `apps/www` to Vercel when the Vercel secrets are set.
+   with the APK, commits the new `android.json` to `main`, and deploys
+   `apps/www` to Vercel when the Vercel secrets are set. The release notes are
+   read from `apps/www/src/data/releases.ts`, so the app manifest, site release
+   page and GitHub release stay in step.
 
 The workflow can also be started by hand from the Actions tab
 (`workflow_dispatch`) with `notes` separated by `|` and an optional

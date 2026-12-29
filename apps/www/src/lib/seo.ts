@@ -9,7 +9,8 @@ import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import type { Faq } from "@/lib/faqs";
 import { SOCIAL_LINKS } from "@/lib/socials";
 
-export const SITE_TITLE = "Yoink - Save videos, photos and audio from any link";
+export const SITE_TITLE =
+  "Yoink - Save videos, photos and audio from supported links";
 
 export const SITE_DESCRIPTION =
   "Yoink is a private Android downloader for YouTube, Instagram, TikTok, Facebook, X, Pinterest, Twitch clips, and direct media links. Save videos, photos, and audio straight to your phone. No account, no server, no ads.";

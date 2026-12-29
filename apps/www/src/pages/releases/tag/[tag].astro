@@ -19,7 +19,9 @@ interface Props {
 }
 
 const { release } = Astro.props;
-const assets = [...release.assets].sort((a, b) => a.name.localeCompare(b.name));
+const assets = [...release.assets]
+  .filter((asset) => asset.name.toLowerCase().endsWith(".apk"))
+  .sort((a, b) => a.name.localeCompare(b.name));
 ---
 
 <BaseLayout
