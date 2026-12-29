@@ -104,16 +104,21 @@ jobs:
           UPDATE_NOTES: ${{ github.event.inputs.notes || vars.UPDATE_NOTES || steps.notes.outputs.notes }}
         run: |
           TAG="v${VERSION}"
-          APK="apps/www/public/updates/yoink-arm64-v8a-release.apk"
+          APKS=(
+            "apps/www/public/updates/app-arm64-v8a-release.apk"
+            "apps/www/public/updates/app-armeabi-v7a-release.apk"
+            "apps/www/public/updates/app-x86_64-release.apk"
+            "apps/www/public/updates/app-universal-release.apk"
+          )
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
+            gh release upload "$TAG" "${APKS[@]}" --clobber
           else
             if [ -z "$UPDATE_NOTES" ]; then
               NOTES="Yoink ${VERSION} for Android."
             else
               NOTES=$(printf '%s\n' "$UPDATE_NOTES" | tr '|' '\n' | sed 's/^/- /')
             fi
-            gh release create "$TAG" "$APK" \
+            gh release create "$TAG" "${APKS[@]}" \
               --title "Yoink ${VERSION}" \
               --notes "$NOTES"
           fi

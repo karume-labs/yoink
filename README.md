@@ -37,7 +37,7 @@ tree, so an isolated install breaks `expo start`.
 ```bash
 bun run dev        # Metro + dev client, from apps/mobile
 bun run android    # prebuild and run on a device
-bun run build:apk  # release APK
+bun run build:apk  # release APKs (one per CPU type plus universal)
 ```
 
 The app lives in `apps/mobile`. Its `android/` and `ios/` folders are generated
@@ -86,9 +86,9 @@ bun run test       # site unit tests
 
 GitHub Actions runs the same checks on every push and pull request
 (`.github/workflows/ci.yml`). Tagging a release (`v1.0.0`) or running the
-Release Android workflow manually builds the APK, publishes the update manifest,
-creates the GitHub Release, commits the manifest to `main` and deploys the site
-to Vercel when the Vercel secrets are set.
+Release Android workflow manually builds the four APKs, publishes the update
+manifest, creates the GitHub Release, commits the manifest to `main` and deploys
+the site to Vercel when the Vercel secrets are set.
 
 ## Usage
 
@@ -107,8 +107,10 @@ bun run build:apk
 UPDATE_NOTES="First note|Second note" bun run publish:android
 ```
 
-This writes `apps/www/public/updates/android.json` and copies the APK, then
-prints the `gh release create` command. The app reads the manifest from
+This writes `apps/www/public/updates/android.json` and copies the four APKs
+(`app-arm64-v8a-release.apk`, `app-armeabi-v7a-release.apk`,
+`app-x86_64-release.apk` and `app-universal-release.apk`), then prints the
+`gh release create` command. The app reads the manifest from
 `EXPO_PUBLIC_UPDATE_MANIFEST_URL` or `https://yoink.karume.one/updates/android.json`.
 The update check requires a fresh native build after adding the
 `REQUEST_INSTALL_PACKAGES` permission. Credits can be updated remotely via

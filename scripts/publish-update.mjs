@@ -2,7 +2,7 @@
 // Publishes the Android release files for the site and for the in-app updater.
 //
 // What it does:
-//  1. copies the release APK to apps/www/public/updates/
+//  1. copies the four APKs the release build writes to apps/www/public/updates/
 //  2. writes apps/www/public/updates/android.json (the file the app reads at
 //     startup to know a newer build exists)
 //  3. prints the `gh release` command that uploads the same files to GitHub
@@ -27,7 +27,7 @@ const appJson = JSON.parse(
   readFileSync(join(root, "apps/mobile/app.json"), "utf8"),
 ).expo;
 // The version comes from app.json by default. UPDATE_VERSION and
-// UPDATE_VERSION_CODE let a run publish an already built APK whose native
+// UPDATE_VERSION_CODE let a run publish already built APKs whose native
 // version is older than app.json (a bump that was not prebuilt yet).
 const version = process.env.UPDATE_VERSION ?? appJson.version;
 const versionCode = Number(
@@ -42,47 +42,33 @@ const baseUrl =
   process.env.UPDATE_BASE_URL ??
   `https://github.com/karume-labs/yoink/releases/download/v${version}`;
 
-// Yoink builds one arm64-only APK (see apps/mobile/plugins/withArmOnly.ts). If
-// ABI splits are added later, each split file copies under its own key.
-const SPLITS = [
+// The four files the ABI splits produce (see plugins/withAbiSplits.ts). All of
+// them carry the same versionCode, so an update from any file installs over any
+// other. The universal file is the fallback when no single ABI matches.
+const FILES = [
   { key: "arm64-v8a", from: "app-arm64-v8a-release.apk" },
   { key: "armeabi-v7a", from: "app-armeabi-v7a-release.apk" },
   { key: "x86_64", from: "app-x86_64-release.apk" },
   { key: "universal", from: "app-universal-release.apk" },
 ];
-const SINGLE = {
-  key: "arm64-v8a",
-  from: "app-release.apk",
-  out: "yoink-arm64-v8a-release.apk",
-};
 
 const sha256 = (path) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
 
 mkdirSync(outDir, { recursive: true });
 
-const splitFiles = SPLITS.filter(({ from }) => existsSync(join(apkDir, from)));
-const entries =
-  splitFiles.length > 0
-    ? splitFiles.map((entry) => ({ ...entry, out: entry.from }))
-    : [SINGLE];
-
 const apks = {};
-for (const entry of entries) {
-  const source = join(apkDir, entry.from);
+for (const { key, from } of FILES) {
+  const source = join(apkDir, from);
   if (!existsSync(source)) {
-    console.error(`missing ${entry.from} in ${apkDir}`);
+    console.error(`missing ${from} in ${apkDir}`);
     process.exit(1);
   }
-  const target = join(outDir, entry.out);
+  const target = join(outDir, from);
   copyFileSync(source, target);
   const { size } = statSync(target);
-  apks[entry.key] = {
-    url: `${baseUrl}/${entry.out}`,
-    size,
-    sha256: sha256(target),
-  };
-  console.log(`${entry.out.padEnd(34)} ${(size / 1024 / 1024).toFixed(1)} MB`);
+  apks[key] = { url: `${baseUrl}/${from}`, size, sha256: sha256(target) };
+  console.log(`${from.padEnd(34)} ${(size / 1024 / 1024).toFixed(1)} MB`);
 }
 
 const manifest = {
@@ -103,9 +89,9 @@ console.log(
   `\nwrote ${join("apps/www/public/updates", "android.json")} for ${version} (${versionCode})`,
 );
 
-const assets = entries
-  .map((entry) => join("apps/www/public/updates", entry.out))
-  .join(" ");
+const assets = FILES.map(({ from }) =>
+  join("apps/www/public/updates", from),
+).join(" ");
 console.log(
   `\nUpload the same files to the release when you are ready:\n  gh release create v${version} ${assets} --title "Yoink ${version}" --notes "..."`,
 );

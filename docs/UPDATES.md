@@ -1,38 +1,44 @@
 # Android builds and the update life cycle
 
-Yoink ships as an APK file, not from a store. This page says which file exists,
-how it is published, and how the app finds and installs a new one.
+Yoink ships as APK files, not from a store. This page says which files exist,
+how they are published, and how the app finds and installs a new one.
 
-## The file
+## The four files
 
-A release build writes one APK (`apps/mobile/plugins/withArmOnly.ts` keeps the
-native libraries to 64-bit ARM, which covers almost every modern Android phone):
+A release build writes four APKs (the Gradle ABI split in
+`apps/mobile/plugins/withAbiSplits.ts`):
 
 | File | Runs on | Note |
 |------|---------|------|
-| `yoink-arm64-v8a-release.apk` | 64-bit ARM Android phones | the default and only build today |
+| `app-arm64-v8a-release.apk` | almost every phone from the last eight years | smallest file, the default |
+| `app-armeabi-v7a-release.apk` | older and low-cost 32-bit phones | |
+| `app-x86_64-release.apk` | phone emulators and Intel or AMD tablets | |
+| `app-universal-release.apk` | all of the above | fallback, biggest file |
+
+All four carry the same `versionCode`, so an update from any file installs over
+any other file.
 
 Android version is not a build split: one APK covers Android 7.0 and newer
 (`minSdkVersion 24`).
 
-## Where the file goes
+## Where the files go
 
 1. `bun run build:apk` in the repo root (prebuild + `assembleRelease`).
-2. `bun run publish:android`. This copies the APK to
+2. `bun run publish:android`. This copies the four APKs to
    `apps/www/public/updates/` and writes `apps/www/public/updates/android.json`
-   with the version, the version code, the size and the SHA-256 of the file.
-   The download URL in it points at the GitHub Release for that version, not at
+   with the version, the version code, the size and the SHA-256 of each file.
+   The download URLs in it point at the GitHub Release for that version, not at
    the site.
-3. Upload the APK to that release. The script prints the ready
+3. Upload the four APKs to that release. The script prints the ready
    `gh release create` command for the version in `apps/mobile/app.json`. Use
-   `UPDATE_VERSION` and `UPDATE_VERSION_CODE` when the APK was built before a
-   version bump, so the file matches the build.
+   `UPDATE_VERSION` and `UPDATE_VERSION_CODE` when the APKs were built before a
+   version bump, so the files match the build.
 4. Commit and push `android.json`. The deploy of `apps/www` carries it, because
    it is in its `public/` folder.
 
 The APK files are not kept in git (`.gitignore`), so the site never serves them.
 A deploy holds only the files in git: the release is the only home for the
-build; `android.json` is served by the site.
+builds; `android.json` is served by the site.
 
 ## Releases from GitHub Actions
 
@@ -49,9 +55,9 @@ build; `android.json` is served by the site.
    ```
 
    The workflow refuses to publish a tag that does not match `app.json`, then
-   builds the APK, runs `publish:android`, creates or updates the GitHub Release
-   with the APK, commits the new `android.json` to `main`, and deploys
-   `apps/www` to Vercel when the Vercel secrets are set. The release notes are
+   builds the four APKs, runs `publish:android`, creates or updates the GitHub
+   Release with all four files, commits the new `android.json` to `main`, and
+   deploys `apps/www` to Vercel when the Vercel secrets are set. The release notes are
    read from `apps/www/src/data/releases.ts`, so the app manifest, site release
    page and GitHub release stay in step.
 
@@ -90,8 +96,8 @@ on every push to `main` and every pull request.
   before any data is spent. "Later" hides it for 24 hours. "Skip this version"
   hides it until the next version code.
 - **Pick the file.** `apkForDevice()` reads the phone's CPU types
-  (`expo-device`) and takes the matching APK when a manifest has multiple
-  files; otherwise it falls back to the first file offered.
+  (`expo-device`) and takes the matching APK from the manifest; the universal
+  file is the fallback.
 - **Download.** Into the app cache, with a progress bar, speed and Cancel. A
   partial download keeps its resume data for the next try.
 - **Install.** The app opens the Android installer on the file

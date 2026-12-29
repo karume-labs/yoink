@@ -45,7 +45,7 @@ export const FAQS: Faq[] = [
   {
     question: "Which phones does it run on?",
     answer:
-      "Android, 64-bit ARM. Yoink ships as a direct APK from GitHub Releases, not from a store. The APK names Android 7.0 as its minimum. iOS is not built yet.",
+      "Android 7.0 or newer. Yoink ships as direct APK files from GitHub Releases, not from a store: separate builds for 64-bit ARM, 32-bit ARM and x86_64 devices, plus a universal file that runs on all of them. iOS is not built yet.",
   },
   {
     question: "Do you collect anything?",

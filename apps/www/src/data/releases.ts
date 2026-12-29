@@ -32,6 +32,7 @@ export const RELEASES: Release[] = [
       "Downloads run one at a time in a persistent queue with automatic retries, backoff, manual Retry, Retry all, and Clear failed actions.",
       "Local SQLite history with search, opening, sharing, and deleting, plus the Yoink album in your gallery.",
       "In-app update check and Android APK download with a launch prompt, a 24-hour Later option, Skip this version, and a full-screen block for builds too far behind.",
+      "Android builds cover 64-bit ARM, 32-bit ARM, x86_64 emulators, and a universal fallback; the in-app updater picks the right file for the phone.",
     ],
     githubUrl: tagUrl("1.0.0"),
   },
