@@ -12,13 +12,29 @@
     "Save default preferences in Settings, or leave Ask before downloading on to pick per link.",
     "Downloads run one at a time in a persistent queue with automatic retries, backoff, manual Retry, Retry all, and Clear failed actions.",
     "Local SQLite history with search, opening, sharing, and deleting, plus the Yoink album in your gallery.",
-    "In-app update check and Android APK download with a launch prompt, a 24-hour Later option, Skip this version, and a full-screen block for builds too far behind."
+    "In-app update check and Android APK download with a launch prompt, a 24-hour Later option, Skip this version, and a full-screen block for builds too far behind.",
+    "Android builds cover 64-bit ARM, 32-bit ARM, x86_64 emulators, and a universal fallback; the in-app updater picks the right file for the phone."
   ],
   "apks": {
     "arm64-v8a": {
-      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.0/yoink-arm64-v8a-release.apk",
-      "size": 44225400,
-      "sha256": "6f26b02ad60bab8bc1b0bbf19b8fd4925bbfc6e3e269e13a2e864f8034e5c7ed"
+      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.0/app-arm64-v8a-release.apk",
+      "size": 44225440,
+      "sha256": "ad354e5db6f965b514d022ca669ef3ff91cf292eca308296c5b607452a3d159d"
+    },
+    "armeabi-v7a": {
+      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.0/app-armeabi-v7a-release.apk",
+      "size": 36097998,
+      "sha256": "f9b17971e7aa1f7085395abef128d7c2e7e57d3632552f6348184a0556486d2f"
+    },
+    "x86_64": {
+      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.0/app-x86_64-release.apk",
+      "size": 45817377,
+      "sha256": "b108ea7c2384797bdc82b12e7fb8e7c8a92fa923429a70dbf6c31470139ab631"
+    },
+    "universal": {
+      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.0/app-universal-release.apk",
+      "size": 109983067,
+      "sha256": "2692190ba16285942cddb3711e52ac35711c8684c8f18c7a8986d50a9485f795"
     }
   }
 }
