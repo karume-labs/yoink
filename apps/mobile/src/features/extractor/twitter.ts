@@ -28,6 +28,19 @@ function asNumber(value: unknown): number | undefined {
     : undefined;
 }
 
+function uniqueUrls(urls: Array<string | undefined>): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const url of urls) {
+    if (!url) continue;
+    const cleaned = unescapeUrl(url);
+    if (!cleaned || seen.has(cleaned)) continue;
+    seen.add(cleaned);
+    result.push(cleaned);
+  }
+  return result;
+}
+
 export function extractTweetId(url: string): string | null {
   return (
     url.match(/(?:twitter\.com|x\.com)\/[^/]+\/status\/(\d+)/)?.[1] ?? null
@@ -127,11 +140,13 @@ async function extractFromSyndication(
         );
       })
       .sort((a, b) => (asNumber(b.bitrate) ?? 0) - (asNumber(a.bitrate) ?? 0));
-    const variantUrl = asString(variants[0]?.url);
-    if (!variantUrl) return;
-    const cleaned = unescapeUrl(variantUrl);
-    if (seen.has(cleaned)) return;
+    const variantUrls = uniqueUrls(
+      variants.map((entry) => asString(entry.url)),
+    );
+    const cleaned = variantUrls[0];
+    if (!cleaned || seen.has(cleaned)) return;
     seen.add(cleaned);
+    const fallbackUrls = variantUrls.slice(1);
     const thumbnail =
       asString(media.media_url_https) ?? asString(media.media_url);
     items.push({
@@ -146,6 +161,7 @@ async function extractFromSyndication(
         : asNumber(asRecord(media.original_info)?.width),
       height: asNumber(asRecord(media.original_info)?.height),
       hasAudio: true,
+      ...(fallbackUrls.length > 0 ? { fallbackUrls } : {}),
     });
   });
 
@@ -271,13 +287,14 @@ async function extractFromFxTwitter(
           (a, b) => (asNumber(b.bitrate) ?? 0) - (asNumber(a.bitrate) ?? 0),
         );
       const fallbackUrl = asString(media.url);
-      const videoUrl =
-        asString(formats[0]?.url) ??
-        (fallbackUrl?.includes(".mp4") ? fallbackUrl : undefined);
-      if (!videoUrl) return;
-      const cleaned = unescapeUrl(videoUrl);
-      if (seen.has(cleaned)) return;
+      const videoUrls = uniqueUrls([
+        ...formats.map((entry) => asString(entry.url)),
+        fallbackUrl?.includes(".mp4") ? fallbackUrl : undefined,
+      ]);
+      const cleaned = videoUrls[0];
+      if (!cleaned || seen.has(cleaned)) return;
       seen.add(cleaned);
+      const fallbackUrls = videoUrls.slice(1);
       items.push({
         id: `video-${index}`,
         kind: "video",
@@ -289,6 +306,7 @@ async function extractFromFxTwitter(
         height: asNumber(media.height),
         duration: asNumber(media.duration),
         hasAudio: type !== "gif",
+        ...(fallbackUrls.length > 0 ? { fallbackUrls } : {}),
       });
     });
 

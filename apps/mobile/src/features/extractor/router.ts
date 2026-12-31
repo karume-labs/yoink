@@ -1,5 +1,7 @@
+import { extractFacebook } from "@/features/extractor/facebook";
 import { extractGeneric } from "@/features/extractor/generic";
 import { extractInstagramPublic } from "@/features/extractor/instagram";
+import { extractPinterest } from "@/features/extractor/pinterest";
 import { extractReddit } from "@/features/extractor/reddit";
 import { extractWithResolver } from "@/features/extractor/resolver";
 import { extractTikTok } from "@/features/extractor/tiktok";
@@ -54,11 +56,24 @@ function getHostname(url: string): string {
 
 function isShortLink(url: string): boolean {
   const host = getHostname(url);
-  return SHORT_LINK_HOSTS.includes(host);
+  if (SHORT_LINK_HOSTS.includes(host)) return true;
+  try {
+    const pathname = new URL(url).pathname.toLowerCase();
+    if (host === "instagram.com" && pathname.startsWith("/share/")) return true;
+    if (host.includes("tiktok.com") && pathname.startsWith("/t/")) return true;
+    if (host.endsWith("facebook.com") && pathname.startsWith("/share/")) {
+      return true;
+    }
+  } catch {
+    // Not a URL; the host check above already handled the common case.
+  }
+  return false;
 }
 
 export async function resolveShortLink(url: string): Promise<string> {
   for (const method of ["HEAD", "GET"] as const) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
       const response = await fetch(url, {
         method,
@@ -67,10 +82,14 @@ export async function resolveShortLink(url: string): Promise<string> {
           "User-Agent":
             "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
         },
+        signal: controller.signal,
       });
+      await response.body?.cancel().catch(() => {});
       if (response.url && response.url !== url) return response.url;
     } catch {
       // Try the next method / fall back to the original URL.
+    } finally {
+      clearTimeout(timeout);
     }
   }
   return url;
@@ -219,14 +238,12 @@ function isAudioConversionRequest(options: ExtractOptions): boolean {
 }
 
 function isHigherQualityRequest(options: ExtractOptions): boolean {
-  // Locally YouTube only exposes progressive (muxed) streams up to 360p.
-  // Anything above that needs a resolver for higher adaptive qualities.
+  // Local YouTube extraction now pairs adaptive video up to 1080p with an
+  // m4a track, so only the largest qualities benefit from a resolver.
   if (
     options.mediaType !== "audio" &&
     options.videoQuality &&
-    ["best", "480p", "720p", "1080p", "1440p", "2160p"].includes(
-      options.videoQuality,
-    )
+    ["1440p", "2160p"].includes(options.videoQuality)
   ) {
     return true;
   }
@@ -289,9 +306,7 @@ async function extractWithFallbacks(
   options: ExtractOptions,
 ): Promise<ExtractResult> {
   const resolverFirstPlatforms: Platform[] = [
-    "facebook",
     "linkedin",
-    "pinterest",
     "threads",
     "snapchat",
     "vimeo",
@@ -421,6 +436,29 @@ async function extractWithFallbacks(
       }
       throw new Error(
         "Audio-only extraction for this Reddit post needs the media resolver. Check the resolver URL in Settings.",
+      );
+    }
+    const resolver = await tryResolver(url, platform, options);
+    if (resolver.result) return resolver.result;
+    const generic = await tryLocal(() => extractGeneric(url, platform));
+    if (generic.result) return generic.result;
+    throw pickError(resolver.error, local.error ?? generic.error);
+  }
+
+  if (platform === "facebook" || platform === "pinterest") {
+    const local = await tryLocal(() =>
+      platform === "facebook" ? extractFacebook(url) : extractPinterest(url),
+    );
+    if (local.result) {
+      const wantsAudio = options.mediaType === "audio";
+      const hasAudio = hasUsableAudio(local.result);
+      if (!wantsAudio || hasAudio) return local.result;
+      const resolver = await tryResolver(url, platform, options);
+      if (resolver.result && hasUsableAudio(resolver.result)) {
+        return resolver.result;
+      }
+      throw new Error(
+        `Audio-only extraction for this ${platform === "facebook" ? "Facebook post" : "Pinterest pin"} needs the media resolver. Check the resolver URL in Settings.`,
       );
     }
     const resolver = await tryResolver(url, platform, options);

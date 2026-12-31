@@ -17,19 +17,47 @@ const SESSION_COOKIES = [
   "s_v_web_id",
 ];
 
-function extractSessionCookies(response: Response): string {
-  const raw =
-    response.headers.get("set-cookie") ??
-    response.headers.get("Set-Cookie") ??
-    "";
+function parseSessionCookies(raw: string): string {
   if (!raw) return "";
-
   const found: string[] = [];
   for (const name of SESSION_COOKIES) {
     const match = raw.match(new RegExp(`(?:^|[;,])\\s*${name}=([^;,]+)`));
     if (match?.[1]) found.push(`${name}=${match[1]}`);
   }
   return found.join("; ");
+}
+
+function extractSessionCookies(response: Response): string {
+  const headers = response.headers as Headers & {
+    getSetCookie?: () => string[];
+  };
+  let raw = "";
+  if (typeof headers.getSetCookie === "function") {
+    try {
+      raw = headers.getSetCookie().join(", ");
+    } catch {
+      raw = "";
+    }
+  }
+  if (!raw) raw = headers.get("set-cookie") ?? headers.get("Set-Cookie") ?? "";
+  return parseSessionCookies(raw);
+}
+
+function mergeCookies(...values: Array<string | undefined>): string {
+  const merged = new Map<string, string>();
+  for (const value of values) {
+    if (!value) continue;
+    const parsed = parseSessionCookies(value) || value;
+    for (const part of parsed.split(";")) {
+      const trimmed = part.trim();
+      const index = trimmed.indexOf("=");
+      if (index <= 0) continue;
+      merged.set(trimmed.slice(0, index), trimmed.slice(index + 1));
+    }
+  }
+  return [...merged.entries()]
+    .map(([key, value]) => `${key}=${value}`)
+    .join("; ");
 }
 
 type JsonRecord = Record<string, unknown>;
@@ -97,16 +125,29 @@ function urlFromPlayAddr(value: unknown): string | undefined {
   return undefined;
 }
 
-function pickBestBitrateUrl(video: JsonRecord): string | undefined {
+function uniqueUrls(urls: Array<string | undefined>): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const url of urls) {
+    if (!url) continue;
+    const cleaned = unescapeUrl(url);
+    if (!cleaned || seen.has(cleaned)) continue;
+    seen.add(cleaned);
+    result.push(cleaned);
+  }
+  return result;
+}
+
+function pickVideoUrls(video: JsonRecord): string[] {
   const bitrates = asArray(video.bitrateInfo);
-  const candidates: { url: string; bitrate: number }[] = [];
+  const ranked: { url: string; bitrate: number }[] = [];
   for (const entry of bitrates) {
     const record = asRecord(entry);
     if (!record) continue;
     const playAddr = asRecord(record.PlayAddr) ?? record;
     const url = urlFromPlayAddr(playAddr);
     if (url) {
-      candidates.push({
+      ranked.push({
         url,
         bitrate:
           typeof record.Bitrate === "number"
@@ -117,8 +158,13 @@ function pickBestBitrateUrl(video: JsonRecord): string | undefined {
       });
     }
   }
-  candidates.sort((a, b) => b.bitrate - a.bitrate);
-  return candidates[0]?.url;
+  ranked.sort((a, b) => b.bitrate - a.bitrate);
+  return uniqueUrls([
+    ...ranked.map((entry) => entry.url),
+    urlFromPlayAddr(video.playAddr),
+    urlFromPlayAddr(video.playAddrH264),
+    urlFromPlayAddr(video.downloadAddr),
+  ]);
 }
 
 function buildItemsFromStruct(item: JsonRecord): {
@@ -145,15 +191,18 @@ function buildItemsFromStruct(item: JsonRecord): {
     images.forEach((entry, index) => {
       const imageRecord = asRecord(entry);
       const imageUrlObj = asRecord(imageRecord?.imageURL);
-      const urlList = asArray(
-        imageUrlObj?.urlList ?? imageRecord?.urlList ?? imageRecord?.urls,
-      ).filter((u): u is string => typeof u === "string" && u.length > 0);
+      const urlList = uniqueUrls(
+        asArray(
+          imageUrlObj?.urlList ?? imageRecord?.urlList ?? imageRecord?.urls,
+        ).filter((u): u is string => typeof u === "string" && u.length > 0),
+      );
       const imageUrl = urlList[0];
       if (!imageUrl) return;
+      const fallbackUrls = urlList.slice(1);
       items.push({
         id: `image-${index}`,
         kind: "image",
-        url: unescapeUrl(imageUrl),
+        url: imageUrl,
         extension: "jpg",
         mimeType: "image/jpeg",
         width:
@@ -164,8 +213,9 @@ function buildItemsFromStruct(item: JsonRecord): {
           typeof imageRecord?.height === "number"
             ? imageRecord.height
             : undefined,
-        thumbnailUrl: unescapeUrl(imageUrl),
+        thumbnailUrl: imageUrl,
         title: asString(imagePost?.title) ?? caption,
+        ...(fallbackUrls.length > 0 ? { fallbackUrls } : {}),
       });
     });
 
@@ -193,16 +243,14 @@ function buildItemsFromStruct(item: JsonRecord): {
       });
     }
   } else if (video) {
-    const videoUrl =
-      urlFromPlayAddr(video.playAddr) ??
-      pickBestBitrateUrl(video) ??
-      urlFromPlayAddr(video.downloadAddr) ??
-      urlFromPlayAddr(video.playAddrH264);
+    const videoUrls = pickVideoUrls(video);
+    const videoUrl = videoUrls[0];
     if (videoUrl) {
+      const fallbackUrls = videoUrls.slice(1);
       items.push({
         id: "video-0",
         kind: "video",
-        url: unescapeUrl(videoUrl),
+        url: videoUrl,
         extension: "mp4",
         mimeType: "video/mp4",
         width: typeof video.width === "number" ? video.width : undefined,
@@ -212,6 +260,7 @@ function buildItemsFromStruct(item: JsonRecord): {
         duration:
           typeof video.duration === "number" ? video.duration : undefined,
         hasAudio: true,
+        ...(fallbackUrls.length > 0 ? { fallbackUrls } : {}),
       });
     }
   }
@@ -356,38 +405,95 @@ function parsePage(html: string): {
   };
 }
 
+export function extractTikTokVideoId(url: string): string | null {
+  return (
+    url.match(/\/(?:video|photo)\/(\d{6,})/)?.[1] ??
+    url.match(/[?&](?:v|video_id)=(\d{6,})/)?.[1] ??
+    url.match(/\/v\/(\d{6,})/)?.[1] ??
+    null
+  );
+}
+
+async function fetchTikTokPage(url: string): Promise<{
+  ok: boolean;
+  status: number;
+  html: string;
+  cookies: string;
+}> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent": MOBILE_UA,
+        Accept:
+          "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.5",
+      },
+      signal: controller.signal,
+    });
+    const cookies = extractSessionCookies(response);
+    const html = await response.text();
+    return { ok: response.ok, status: response.status, html, cookies };
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("TikTok timed out. Check your connection and retry.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function extractTikTok(url: string): Promise<ExtractResult> {
-  const response = await fetch(url, {
-    headers: {
-      "User-Agent": MOBILE_UA,
-      Accept:
-        "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-      "Accept-Language": "en-US,en;q=0.5",
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`TikTok fetch failed with status: ${response.status}`);
+  const attempts = [url];
+  const videoId = extractTikTokVideoId(url);
+  if (videoId) {
+    const mobileFallback = `https://m.tiktok.com/v/${videoId}.html`;
+    if (mobileFallback !== url) attempts.push(mobileFallback);
   }
 
-  const cookies = extractSessionCookies(response);
-  const html = await response.text();
-  const parsed = parsePage(html);
+  let lastError: Error | null = null;
+  let accumulatedCookies = "";
+  let resultWithoutChainCookie: ExtractResult | null = null;
 
-  if (parsed.items.length === 0) {
-    throw new Error(
-      "Could not find media in the TikTok page. The post may be private or region-locked.",
-    );
+  for (const attempt of attempts) {
+    try {
+      const page = await fetchTikTokPage(attempt);
+      accumulatedCookies = mergeCookies(accumulatedCookies, page.cookies);
+      if (!page.ok) {
+        lastError = new Error(
+          `TikTok fetch failed with status: ${page.status}`,
+        );
+        continue;
+      }
+
+      const parsed = parsePage(page.html);
+      if (parsed.items.length === 0) continue;
+
+      // The video CDN validates URLs against the page's tt_chain_token.
+      // Prefer an attempt that supplied it, but keep the media as a last resort.
+      const cookies = page.cookies || accumulatedCookies;
+      const result: ExtractResult = {
+        platform: "tiktok",
+        sourceUrl: url,
+        title: parsed.caption,
+        author: parsed.author ?? "Unknown",
+        caption: parsed.caption,
+        coverUrl: parsed.coverUrl,
+        cookies: cookies || undefined,
+        items: parsed.items,
+      };
+      if (cookies.includes("tt_chain_token=")) return result;
+      resultWithoutChainCookie ??= result;
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+    }
   }
 
-  return {
-    platform: "tiktok",
-    sourceUrl: url,
-    title: parsed.caption,
-    author: parsed.author ?? "Unknown",
-    caption: parsed.caption,
-    coverUrl: parsed.coverUrl,
-    cookies: cookies || undefined,
-    items: parsed.items,
-  };
+  if (resultWithoutChainCookie) return resultWithoutChainCookie;
+  if (lastError) throw lastError;
+  throw new Error(
+    "Could not find media in the TikTok page. The post may be private or region-locked.",
+  );
 }

@@ -60,6 +60,8 @@ async function fetchText(
   url: string,
   options?: { cookie?: string; headers?: Record<string, string> },
 ): Promise<string | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
   try {
     const headers: Record<string, string> = {
       "User-Agent": MOBILE_UA,
@@ -74,11 +76,16 @@ async function fetchText(
           ? options.cookie
           : `sessionid=${options.cookie}`;
     }
-    const response = await fetch(url, { headers });
+    const response = await fetch(url, {
+      headers,
+      signal: controller.signal,
+    });
     if (!response.ok) return null;
     return await response.text();
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -168,7 +175,20 @@ function extractAudioUrlFromNode(value: unknown, depth = 0): string | null {
   return null;
 }
 
-function pickImageUrl(node: JsonRecord): string | undefined {
+function uniqueUrls(urls: Array<string | undefined>): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const url of urls) {
+    if (!url) continue;
+    const cleaned = unescapeUrl(url);
+    if (!cleaned || seen.has(cleaned)) continue;
+    seen.add(cleaned);
+    result.push(cleaned);
+  }
+  return result;
+}
+
+function pickImageUrls(node: JsonRecord): string[] {
   const resources = asArray(node.display_resources)
     .map((entry) => asRecord(entry))
     .filter((entry): entry is JsonRecord => !!entry);
@@ -178,8 +198,8 @@ function pickImageUrl(node: JsonRecord): string | undefined {
         (typeof b.width === "number" ? b.width : 0) -
         (typeof a.width === "number" ? a.width : 0),
     );
-    const url = asString(sorted[0]?.src);
-    if (url) return unescapeUrl(url);
+    const urls = uniqueUrls(sorted.map((entry) => asString(entry.src)));
+    if (urls.length > 0) return urls;
   }
   const candidates = asArray(asRecord(node.image_versions2)?.candidates)
     .map((entry) => asRecord(entry))
@@ -190,28 +210,25 @@ function pickImageUrl(node: JsonRecord): string | undefined {
         (typeof b.width === "number" ? b.width : 0) -
         (typeof a.width === "number" ? a.width : 0),
     );
-    const url = asString(sorted[0]?.url);
-    if (url) return unescapeUrl(url);
+    const urls = uniqueUrls(sorted.map((entry) => asString(entry.url)));
+    if (urls.length > 0) return urls;
   }
-  const display = asString(node.display_url);
-  return display ? unescapeUrl(display) : undefined;
+  return uniqueUrls([asString(node.display_url)]);
 }
 
-function pickVideoUrl(node: JsonRecord): string | undefined {
+function pickVideoUrls(node: JsonRecord): string[] {
   const versions = asArray(node.video_versions)
     .map((entry) => asRecord(entry))
     .filter((entry): entry is JsonRecord => !!entry);
-  if (versions.length > 0) {
-    const sorted = [...versions].sort(
-      (a, b) =>
-        (typeof b.height === "number" ? b.height : 0) -
-        (typeof a.height === "number" ? a.height : 0),
-    );
-    const url = asString(sorted[0]?.url);
-    if (url) return unescapeUrl(url);
-  }
-  const direct = asString(node.video_url);
-  return direct ? unescapeUrl(direct) : undefined;
+  const sorted = [...versions].sort(
+    (a, b) =>
+      (typeof b.height === "number" ? b.height : 0) -
+      (typeof a.height === "number" ? a.height : 0),
+  );
+  return uniqueUrls([
+    ...sorted.map((entry) => asString(entry.url)),
+    asString(node.video_url),
+  ]);
 }
 
 function collectAudioUrl(node: JsonRecord): string | null {
@@ -233,11 +250,14 @@ function itemsFromNode(node: JsonRecord): MediaItem[] {
 
   const items: MediaItem[] = [];
   nodes.forEach((child, index) => {
-    const videoUrl = pickVideoUrl(child);
+    const videoUrls = pickVideoUrls(child);
+    const videoUrl = videoUrls[0];
     const isVideo =
       !!videoUrl || child.is_video === true || child.media_type === 2;
     if (isVideo && videoUrl) {
-      const cover = pickImageUrl(child);
+      const imageUrls = pickImageUrls(child);
+      const cover = imageUrls[0];
+      const fallbackUrls = videoUrls.slice(1);
       items.push({
         id: `video-${index}`,
         kind: "video",
@@ -262,11 +282,14 @@ function itemsFromNode(node: JsonRecord): MediaItem[] {
               : undefined,
         thumbnailUrl: cover,
         hasAudio: true,
+        ...(fallbackUrls.length > 0 ? { fallbackUrls } : {}),
       });
       return;
     }
-    const imageUrl = pickImageUrl(child);
+    const imageUrls = pickImageUrls(child);
+    const imageUrl = imageUrls[0];
     if (imageUrl) {
+      const fallbackUrls = imageUrls.slice(1);
       items.push({
         id: `image-${index}`,
         kind: "image",
@@ -286,6 +309,7 @@ function itemsFromNode(node: JsonRecord): MediaItem[] {
               ? (asRecord(child.dimensions)?.height as number)
               : undefined,
         thumbnailUrl: imageUrl,
+        ...(fallbackUrls.length > 0 ? { fallbackUrls } : {}),
       });
     }
   });
@@ -331,7 +355,8 @@ function resultFromNode(
     ) ??
     asString(node.title);
   const coverUrl =
-    pickImageUrl(node) ?? items.find((item) => item.thumbnailUrl)?.thumbnailUrl;
+    pickImageUrls(node)[0] ??
+    items.find((item) => item.thumbnailUrl)?.thumbnailUrl;
   return {
     platform,
     sourceUrl: url,
@@ -499,60 +524,68 @@ export async function extractInstagramPublic(
     if (apiResult) return apiResult;
   }
 
-  const embedUrl = `https://www.instagram.com/p/${shortcode}/embed/captioned/`;
-  const html = await fetchText(embedUrl, { cookie });
-  if (!html) {
-    throw new Error(
-      "Could not fetch the Instagram post. The post may be private or Instagram is blocking anonymous access.",
+  const embedUrls = [
+    `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
+    `https://www.instagram.com/p/${shortcode}/embed/`,
+  ];
+  if (url.includes("/reel/") || url.includes("/reels/")) {
+    embedUrls.push(
+      `https://www.instagram.com/reel/${shortcode}/embed/captioned/`,
+      `https://www.instagram.com/reel/${shortcode}/embed/`,
     );
   }
 
-  const node = parseEmbedHtml(html);
-  if (node) {
-    const result = resultFromNode(node, url, platform);
-    if (result.items.length > 0) return result;
+  for (const embedUrl of embedUrls) {
+    const html = await fetchText(embedUrl, { cookie });
+    if (!html) continue;
+
+    const node = parseEmbedHtml(html);
+    if (node) {
+      const result = resultFromNode(node, url, platform);
+      if (result.items.length > 0) return result;
+    }
+
+    // Regex fallback for responses the structured parser can't understand.
+    const videoMatch = html.match(/"video_url\\?":\s*\\?"(https:[^"]+)"/);
+    const displayMatch = html.match(/"display_url\\?":\s*\\?"(https:[^"]+)"/);
+    const authorMatch = html.match(/"username\\?":\s*\\?"([^"\\]+)/);
+
+    const items: MediaItem[] = [];
+    if (videoMatch?.[1]) {
+      items.push({
+        id: "video-0",
+        kind: "video",
+        url: unescapeUrl(videoMatch[1]),
+        extension: "mp4",
+        mimeType: "video/mp4",
+        thumbnailUrl: displayMatch?.[1]
+          ? unescapeUrl(displayMatch[1])
+          : undefined,
+        hasAudio: true,
+      });
+    } else if (displayMatch?.[1]) {
+      items.push({
+        id: "image-0",
+        kind: "image",
+        url: unescapeUrl(displayMatch[1]),
+        extension: "jpg",
+        mimeType: "image/jpeg",
+        thumbnailUrl: unescapeUrl(displayMatch[1]),
+      });
+    }
+
+    if (items.length > 0) {
+      return {
+        platform,
+        sourceUrl: url,
+        author: authorMatch?.[1],
+        coverUrl: items[0].thumbnailUrl,
+        items,
+      };
+    }
   }
 
-  // Regex fallback for responses the structured parser can't understand.
-  const videoMatch = html.match(/"video_url\\?":\s*\\?"(https:[^"]+)"/);
-  const displayMatch = html.match(/"display_url\\?":\s*\\?"(https:[^"]+)"/);
-  const authorMatch = html.match(/"username\\?":\s*\\?"([^"\\]+)/);
-
-  const items: MediaItem[] = [];
-  if (videoMatch?.[1]) {
-    items.push({
-      id: "video-0",
-      kind: "video",
-      url: unescapeUrl(videoMatch[1]),
-      extension: "mp4",
-      mimeType: "video/mp4",
-      thumbnailUrl: displayMatch?.[1]
-        ? unescapeUrl(displayMatch[1])
-        : undefined,
-      hasAudio: true,
-    });
-  } else if (displayMatch?.[1]) {
-    items.push({
-      id: "image-0",
-      kind: "image",
-      url: unescapeUrl(displayMatch[1]),
-      extension: "jpg",
-      mimeType: "image/jpeg",
-      thumbnailUrl: unescapeUrl(displayMatch[1]),
-    });
-  }
-
-  if (items.length === 0) {
-    throw new Error(
-      "Could not find media in that Instagram post. It may be private, deleted, or Instagram is blocking anonymous access.",
-    );
-  }
-
-  return {
-    platform,
-    sourceUrl: url,
-    author: authorMatch?.[1],
-    coverUrl: items[0].thumbnailUrl,
-    items,
-  };
+  throw new Error(
+    "Could not find media in that Instagram post. It may be private, deleted, or Instagram is blocking anonymous access.",
+  );
 }

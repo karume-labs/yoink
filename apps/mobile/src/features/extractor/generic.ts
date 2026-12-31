@@ -198,7 +198,7 @@ function collectEmbeddedUrls(html: string): string[] {
   return urls;
 }
 
-function parseHtml(
+export function parseHtml(
   html: string,
   baseUrl: string,
 ): {
@@ -279,14 +279,13 @@ function parseHtml(
     if (resolved) imageCandidates.push(resolved);
   }
 
-  const coverUrl = imageCandidates[0];
+  const coverUrl = imageCandidates.find((url) => kindFromUrl(url) === "image");
 
   const items: MediaItem[] = [];
   const seen = new Set<string>();
 
   const videoUrls = [...new Set(videoCandidates)].filter((url) => {
-    const kind = kindFromUrl(url);
-    if (kind === "image" || kind === "audio") return false;
+    if (kindFromUrl(url) !== "video") return false;
     // Prefer direct media files / CDN video URLs. HTML embed pages and
     // trackers are filtered by extension/known patterns.
     if (isEmbedPlayerUrl(url)) return false;
@@ -325,7 +324,9 @@ function parseHtml(
   if (items.length === 0) {
     // Audio-first pages (podcasts, voice posts) often have an og:image cover.
     // Treat that image as artwork rather than as the primary media item.
-    const uniqueAudios = [...new Set(audioCandidates)];
+    const uniqueAudios = [...new Set(audioCandidates)].filter(
+      (url) => kindFromUrl(url) === "audio",
+    );
     uniqueAudios.forEach((url, index) => {
       if (seen.has(url)) return;
       seen.add(url);
@@ -345,7 +346,9 @@ function parseHtml(
   if (items.length === 0) {
     // Only fall back to images when there's no video or audio on the page, so
     // a video/audio post's poster image doesn't get saved as an image slide.
-    const uniqueImages = [...new Set(imageCandidates)];
+    const uniqueImages = [...new Set(imageCandidates)].filter(
+      (url) => kindFromUrl(url) === "image",
+    );
     uniqueImages.forEach((url, index) => {
       if (seen.has(url)) return;
       seen.add(url);
@@ -370,10 +373,18 @@ function parseHtml(
   };
 }
 
-async function fetchHtml(
+interface FetchedPage {
+  html: string;
+  contentType: string;
+  url: string;
+}
+
+async function fetchPage(
   url: string,
   userAgent: string,
-): Promise<string | null> {
+): Promise<FetchedPage | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
   try {
     const response = await fetch(url, {
       headers: {
@@ -382,30 +393,109 @@ async function fetchHtml(
           "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
       },
+      signal: controller.signal,
     });
     if (!response.ok) return null;
-    return await response.text();
+    const contentType = (response.headers.get("content-type") ?? "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+    const finalUrl = response.url || url;
+    if (
+      contentType.startsWith("video/") ||
+      contentType.startsWith("audio/") ||
+      contentType.startsWith("image/")
+    ) {
+      await response.body?.cancel().catch(() => {});
+      return { html: "", contentType, url: finalUrl };
+    }
+    return { html: await response.text(), contentType, url: finalUrl };
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
+}
+
+function directMediaResult(
+  page: FetchedPage,
+  url: string,
+): ExtractResult | null {
+  if (!page.contentType.match(/^(video|audio|image)\//)) return null;
+  const kind = page.contentType.startsWith("video/")
+    ? "video"
+    : page.contentType.startsWith("audio/")
+      ? "audio"
+      : "image";
+  const contentTypeExtension: Record<string, string> = {
+    "video/mp4": "mp4",
+    "video/webm": "webm",
+    "video/quicktime": "mov",
+    "audio/mpeg": "mp3",
+    "audio/mp4": "m4a",
+    "audio/aac": "aac",
+    "audio/ogg": "ogg",
+    "audio/wav": "wav",
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif",
+  };
+  const extension =
+    extensionFromUrl(page.url) ??
+    contentTypeExtension[page.contentType] ??
+    (kind === "video" ? "mp4" : kind === "audio" ? "m4a" : "jpg");
+  let title: string | undefined;
+  try {
+    title = decodeURIComponent(
+      new URL(page.url).pathname.split("/").filter(Boolean).pop() ?? "",
+    );
+  } catch {
+    title = undefined;
+  }
+  const item: MediaItem = {
+    id: `${kind}-0`,
+    kind,
+    url: page.url || url,
+    extension,
+    mimeType: mimeFromExtension(extension) ?? page.contentType,
+    thumbnailUrl: kind === "image" ? page.url || url : undefined,
+    title: title || undefined,
+    hasAudio: kind !== "image",
+  };
+  return {
+    platform: "direct",
+    sourceUrl: url,
+    title: title || "Media file",
+    items: [item],
+  };
 }
 
 export async function extractGeneric(
   url: string,
   platform: Platform,
 ): Promise<ExtractResult> {
-  let html = await fetchHtml(url, MOBILE_UA);
+  const mobilePage = await fetchPage(url, MOBILE_UA);
+  if (mobilePage) {
+    const direct = directMediaResult(mobilePage, url);
+    if (direct) return direct;
+  }
+  let html = mobilePage?.html ?? "";
   let parsed = html ? parseHtml(html, url) : null;
 
   // Sites that serve a richer page to desktop browsers (LinkedIn, Facebook
   // web, Vimeo, etc.) get a second attempt with a desktop UA.
   if (!parsed || parsed.items.length === 0) {
-    const desktopHtml = await fetchHtml(url, DESKTOP_UA);
-    if (desktopHtml) {
-      const desktopParsed = parseHtml(desktopHtml, url);
-      if (desktopParsed.items.length > 0) {
-        html = desktopHtml;
-        parsed = desktopParsed;
+    const desktopPage = await fetchPage(url, DESKTOP_UA);
+    if (desktopPage) {
+      const direct = directMediaResult(desktopPage, url);
+      if (direct) return direct;
+      if (desktopPage.html) {
+        const desktopParsed = parseHtml(desktopPage.html, url);
+        if (desktopParsed.items.length > 0) {
+          html = desktopPage.html;
+          parsed = desktopParsed;
+        }
       }
     }
   }
@@ -414,9 +504,9 @@ export async function extractGeneric(
   // the main page is gated.
   if (platform === "facebook" && (!parsed || parsed.items.length === 0)) {
     const pluginUrl = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=false`;
-    const pluginHtml = await fetchHtml(pluginUrl, DESKTOP_UA);
-    if (pluginHtml) {
-      const pluginParsed = parseHtml(pluginHtml, pluginUrl);
+    const pluginPage = await fetchPage(pluginUrl, DESKTOP_UA);
+    if (pluginPage?.html) {
+      const pluginParsed = parseHtml(pluginPage.html, pluginUrl);
       if (pluginParsed.items.length > 0) parsed = pluginParsed;
     }
   }

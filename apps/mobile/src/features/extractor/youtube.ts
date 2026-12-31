@@ -160,36 +160,66 @@ const INNERTUBE_CLIENTS: InnertubeClient[] = [
       gl: "US",
     },
   },
+  {
+    name: "ANDROID_VR",
+    version: "1.60.19",
+    clientNameHeader: "28",
+    userAgent:
+      "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12; en_US; Quest 3 Build/SQ3A.220605.009.A1) gzip",
+    clientContext: {
+      clientName: "ANDROID_VR",
+      clientVersion: "1.60.19",
+      deviceMake: "Oculus",
+      deviceModel: "Quest 3",
+      androidSdkVersion: 32,
+      osName: "Android",
+      osVersion: "12",
+      hl: "en",
+      gl: "US",
+    },
+  },
 ];
 
 async function fetchInnertubeWithClient(
   videoId: string,
   client: InnertubeClient,
 ): Promise<ParsedPlayer | null> {
-  const response = await fetch(
-    "https://www.youtube.com/youtubei/v1/player?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": client.userAgent,
-        "X-YouTube-Client-Name": client.clientNameHeader,
-        "X-YouTube-Client-Version": client.version,
-        Accept: "application/json",
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const response = await fetch(
+      "https://www.youtube.com/youtubei/v1/player?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": client.userAgent,
+          "X-YouTube-Client-Name": client.clientNameHeader,
+          "X-YouTube-Client-Version": client.version,
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          context: { client: client.clientContext },
+          videoId,
+          contentCheckOk: true,
+          racyCheckOk: true,
+        }),
+        signal: controller.signal,
       },
-      body: JSON.stringify({
-        context: { client: client.clientContext },
-        videoId,
-        contentCheckOk: true,
-        racyCheckOk: true,
-      }),
-    },
-  );
-  if (!response.ok) return null;
-  const payload = (await response.json()) as unknown;
-  const parsed = parsePlayerResponse(payload);
-  if (!parsed) return null;
-  return parsed;
+    );
+    if (!response.ok) return null;
+    const payload = (await response.json()) as unknown;
+    const parsed = parsePlayerResponse(payload);
+    if (
+      !parsed ||
+      (parsed.formats.length === 0 && parsed.adaptiveFormats.length === 0)
+    ) {
+      return null;
+    }
+    return parsed;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function fetchInnertube(videoId: string): Promise<ParsedPlayer | null> {
@@ -207,27 +237,36 @@ async function fetchInnertube(videoId: string): Promise<ParsedPlayer | null> {
 }
 
 async function fetchWatchPage(videoId: string): Promise<ParsedPlayer | null> {
-  const response = await fetch(
-    `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&bpctr=9999999999&has_verified=1`,
-    {
-      headers: {
-        "User-Agent": MOBILE_UA,
-        "Accept-Language": "en-US,en;q=0.9",
-      },
-    },
-  );
-  if (!response.ok) return null;
-  const html = await response.text();
-  const marker = html.match(/ytInitialPlayerResponse\s*=\s*/);
-  if (!marker) return null;
-  const start = html.indexOf("{", marker.index);
-  if (start === -1) return null;
-  const slice = sliceBalancedJson(html, start);
-  if (!slice) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
   try {
-    return parsePlayerResponse(JSON.parse(slice) as unknown);
+    const response = await fetch(
+      `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&bpctr=9999999999&has_verified=1`,
+      {
+        headers: {
+          "User-Agent": MOBILE_UA,
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        signal: controller.signal,
+      },
+    );
+    if (!response.ok) return null;
+    const html = await response.text();
+    const marker = html.match(/ytInitialPlayerResponse\s*=\s*/);
+    if (!marker) return null;
+    const start = html.indexOf("{", marker.index);
+    if (start === -1) return null;
+    const slice = sliceBalancedJson(html, start);
+    if (!slice) return null;
+    try {
+      return parsePlayerResponse(JSON.parse(slice) as unknown);
+    } catch {
+      return null;
+    }
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -241,6 +280,17 @@ function widthOf(format: JsonRecord): number {
 
 function hasUrl(format: JsonRecord): boolean {
   return typeof format.url === "string" && format.url.length > 0;
+}
+
+function uniqueUrls(urls: Array<string | undefined>): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const url of urls) {
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    result.push(url);
+  }
+  return result;
 }
 
 export async function extractYouTube(
@@ -285,11 +335,10 @@ export async function extractYouTube(
   const eligibleProgressive = progressive.filter(
     (format) => heightOf(format) <= target,
   );
-  const chosenProgressive =
-    eligibleProgressive[0] ??
-    (progressive.length > 0
-      ? [...progressive].sort(byHeightAscending)[0]
-      : undefined);
+  const progressivePool =
+    eligibleProgressive.length > 0
+      ? eligibleProgressive
+      : [...progressive].sort(byHeightAscending);
 
   // Adaptive streams are video-only; pair the chosen MP4 video with the best
   // m4a audio track and mux them on-device when downloading.
@@ -306,11 +355,10 @@ export async function extractYouTube(
   const eligibleAdaptive = videoPool
     .filter((format) => heightOf(format) <= target)
     .sort((a, b) => heightOf(b) - heightOf(a));
-  const chosenAdaptive =
-    eligibleAdaptive[0] ??
-    (videoPool.length > 0
-      ? [...videoPool].sort(byHeightAscending)[0]
-      : undefined);
+  const adaptivePool =
+    eligibleAdaptive.length > 0
+      ? eligibleAdaptive
+      : [...videoPool].sort(byHeightAscending);
 
   const audioFormats = player.adaptiveFormats
     .filter(hasUrl)
@@ -322,17 +370,41 @@ export async function extractYouTube(
     .filter((format) => (asString(format.mimeType) ?? "").includes("audio/mp4"))
     .sort((a, b) => (asNumber(b.bitrate) ?? 0) - (asNumber(a.bitrate) ?? 0));
   const chosenAudio = m4aAudio[0] ?? null;
-  const audioUrl = chosenAudio ? asString(chosenAudio.url) : undefined;
+  const audioUrls = uniqueUrls(m4aAudio.map((format) => asString(format.url)));
+  const audioUrl = audioUrls[0];
+  const audioFallbackUrls = audioUrls.slice(1);
 
-  const chosenVideo = chosenProgressive ?? chosenAdaptive;
-  const chosenVideoUrl = chosenVideo ? asString(chosenVideo.url) : undefined;
-  if (chosenVideo && chosenVideoUrl) {
+  const chosenProgressive = progressivePool[0];
+  const chosenAdaptive = adaptivePool[0];
+  // Adaptive bitrates go above the old progressive cap, but for qualities a
+  // muxed progressive stream already covers, avoiding a mux is faster.
+  const preferProgressive =
+    !!chosenProgressive &&
+    (!chosenAdaptive ||
+      !audioUrl ||
+      heightOf(chosenProgressive) >= heightOf(chosenAdaptive));
+  const useAdaptive = !preferProgressive && !!chosenAdaptive;
+  const chosenVideo = useAdaptive
+    ? chosenAdaptive
+    : (chosenProgressive ?? chosenAdaptive);
+  const chosenPool = useAdaptive ? adaptivePool : progressivePool;
+  const videoUrls = uniqueUrls(
+    chosenVideo
+      ? [
+          asString(chosenVideo.url),
+          ...chosenPool.map((format) => asString(format.url)),
+        ]
+      : [],
+  );
+
+  if (chosenVideo && videoUrls[0]) {
     const selectedHeight = heightOf(chosenVideo);
-    const needsMux = !chosenProgressive && !!audioUrl;
+    const needsMux = useAdaptive && !!audioUrl;
+    const fallbackUrls = videoUrls.slice(1);
     items.push({
       id: "video-0",
       kind: "video",
-      url: chosenVideoUrl,
+      url: videoUrls[0],
       extension: "mp4",
       mimeType: "video/mp4",
       width: widthOf(chosenVideo) || undefined,
@@ -340,8 +412,15 @@ export async function extractYouTube(
       thumbnailUrl: player.coverUrl,
       title: player.title,
       duration: player.duration,
-      hasAudio: chosenProgressive ? true : !!audioUrl,
-      ...(needsMux ? { audioUrl, audioExtension: "m4a" } : {}),
+      hasAudio: useAdaptive ? Boolean(audioUrl) : true,
+      ...(fallbackUrls.length > 0 ? { fallbackUrls } : {}),
+      ...(needsMux
+        ? {
+            audioUrl,
+            audioExtension: "m4a",
+            ...(audioFallbackUrls.length > 0 ? { audioFallbackUrls } : {}),
+          }
+        : {}),
     });
   }
 
@@ -357,6 +436,9 @@ export async function extractYouTube(
       title: player.title,
       duration: player.duration,
       extraAudio: false,
+      ...(audioFallbackUrls.length > 0
+        ? { fallbackUrls: audioFallbackUrls }
+        : {}),
     });
   }
 

@@ -44,11 +44,18 @@ export interface MediaItem {
   extraAudio?: boolean;
   hasAudio?: boolean;
   /**
+   * Ordered alternate URLs for the same media item. The downloader tries
+   * these when the primary URL expires or is rejected by the CDN.
+   */
+  fallbackUrls?: string[];
+  /**
    * Separate audio track that must be muxed into this video before saving.
    * YouTube serves adaptive streams with video and audio split.
    */
   audioUrl?: string;
   audioExtension?: string;
+  /** Ordered alternates for the separate audio track. */
+  audioFallbackUrls?: string[];
 }
 
 export interface ExtractOptions {

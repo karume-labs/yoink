@@ -136,7 +136,16 @@ export async function extractTwitch(url: string): Promise<ExtractResult> {
   if (!tokenValue || !tokenSignature) {
     throw new Error("Couldn't authorize playback for that Twitch clip.");
   }
-  const signedUrl = `${selected.url}${selected.url.includes("?") ? "&" : "?"}sig=${encodeURIComponent(tokenSignature)}&token=${encodeURIComponent(tokenValue)}`;
+  const signedUrls = [
+    ...new Set(
+      qualities.map((entry) => {
+        const signed = `${entry.url}${entry.url.includes("?") ? "&" : "?"}sig=${encodeURIComponent(tokenSignature)}&token=${encodeURIComponent(tokenValue)}`;
+        return unescapeUrl(signed);
+      }),
+    ),
+  ];
+  const signedUrl = signedUrls[0];
+  const fallbackUrls = signedUrls.slice(1);
 
   const title = asString(clip.title);
   const broadcaster = asRecord(clip.broadcaster);
@@ -149,13 +158,14 @@ export async function extractTwitch(url: string): Promise<ExtractResult> {
   const item: MediaItem = {
     id: "video-0",
     kind: "video",
-    url: unescapeUrl(signedUrl),
+    url: signedUrl,
     extension: "mp4",
     mimeType: "video/mp4",
     thumbnailUrl: thumbnailUrl ? unescapeUrl(thumbnailUrl) : undefined,
     title,
     duration,
     hasAudio: true,
+    ...(fallbackUrls.length > 0 ? { fallbackUrls } : {}),
   };
 
   return {

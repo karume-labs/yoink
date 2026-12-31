@@ -25,6 +25,12 @@ function refererFor(platform: Platform): string {
       return "https://www.reddit.com/";
     case "pinterest":
       return "https://www.pinterest.com/";
+    case "twitch":
+      return "https://www.twitch.tv/";
+    case "vimeo":
+      return "https://vimeo.com/";
+    case "soundcloud":
+      return "https://soundcloud.com/";
     case "instagram":
     case "instagram-post":
     case "instagram-reel":
@@ -63,6 +69,60 @@ async function ensureMediaLibraryPermission(): Promise<boolean> {
   const { status } = await requestPermissionsAsync(true);
   permissionGranted = status === "granted";
   return permissionGranted;
+}
+
+interface DownloadFirstWorkingParams {
+  urls: string[];
+  target: File;
+  headers: Record<string, string>;
+  minimumSize: number;
+  onProgress?: (progress: number) => void;
+}
+
+async function downloadFirstWorking({
+  urls,
+  target,
+  headers,
+  minimumSize,
+  onProgress,
+}: DownloadFirstWorkingParams): Promise<File> {
+  const candidates = [...new Set(urls.filter((url) => url.length > 0))];
+  if (candidates.length === 0) {
+    throw new Error("No download URL was available for this media item.");
+  }
+
+  let lastError: unknown;
+  for (const url of candidates) {
+    try {
+      if (target.exists) target.delete();
+      const downloaded = await File.downloadFileAsync(url, target, {
+        headers,
+        idempotent: true,
+        onProgress: ({ bytesWritten, totalBytes }) => {
+          const progress = totalBytes > 0 ? bytesWritten / totalBytes : 0;
+          onProgress?.(Math.max(0, Math.min(1, progress)));
+        },
+      });
+      const size = downloaded.size ?? 0;
+      if (!downloaded.exists || size < minimumSize) {
+        throw new Error(
+          "Downloaded file is empty or invalid. The link may have expired - try again.",
+        );
+      }
+      return downloaded;
+    } catch (error) {
+      lastError = error;
+      try {
+        if (target.exists) target.delete();
+      } catch {
+        // Nothing left to clean up for this candidate.
+      }
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Could not download the media file.");
 }
 
 export interface DownloadMediaItemParams {
@@ -125,16 +185,14 @@ export async function downloadMediaItem(
   let downloaded: File | null = null;
 
   try {
-    const videoTarget = needsMux
-      ? new File(Paths.cache, `video-${filename}`)
-      : file;
-    videoFile = await File.downloadFileAsync(item.url, videoTarget, {
+    videoFile = needsMux ? new File(Paths.cache, `video-${filename}`) : file;
+    await downloadFirstWorking({
+      urls: [item.url, ...(item.fallbackUrls ?? [])],
+      target: videoFile,
       headers,
-      idempotent: true,
-      onProgress: ({ bytesWritten, totalBytes }) => {
-        const progress = totalBytes > 0 ? bytesWritten / totalBytes : 0;
-        const clamped = Math.max(0, Math.min(1, progress));
-        onProgress?.(needsMux ? clamped * 0.78 : clamped);
+      minimumSize: minimumSizeFor(item.kind),
+      onProgress: (progress) => {
+        onProgress?.(needsMux ? progress * 0.78 : progress);
       },
     });
 
@@ -144,19 +202,16 @@ export async function downloadMediaItem(
         ...headers,
         Accept: "audio/mp4,audio/*;q=0.9,*/*;q=0.8",
       };
-      audioFile = await File.downloadFileAsync(
-        item.audioUrl,
-        new File(Paths.cache, audioName),
-        {
-          headers: audioHeaders,
-          idempotent: true,
-          onProgress: ({ bytesWritten, totalBytes }) => {
-            const progress = totalBytes > 0 ? bytesWritten / totalBytes : 0;
-            const clamped = Math.max(0, Math.min(1, progress));
-            onProgress?.(0.78 + clamped * 0.17);
-          },
+      audioFile = new File(Paths.cache, audioName);
+      await downloadFirstWorking({
+        urls: [item.audioUrl, ...(item.audioFallbackUrls ?? [])],
+        target: audioFile,
+        headers: audioHeaders,
+        minimumSize: 1024,
+        onProgress: (progress) => {
+          onProgress?.(0.78 + progress * 0.17);
         },
-      );
+      });
 
       // Use the final filename so the gallery asset keeps the expected name.
       outputFile = file;
