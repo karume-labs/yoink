@@ -23,7 +23,7 @@ export const DOWNLOAD_URL =
   "https://github.com/karume-labs/yoink/releases/latest";
 
 /** The newest Android build. Keep in step with apps/mobile/app.json. */
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.0.1";
 
 /**
  * Where `scripts/publish-update.mjs` writes the update file the app reads at

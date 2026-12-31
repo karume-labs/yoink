@@ -2,7 +2,7 @@
   "expo": {
     "name": "Yoink",
     "slug": "yoink",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "yoink",
@@ -17,7 +17,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.karumelab.yoink",
-      "versionCode": 3,
+      "versionCode": 4,
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
       "userInterfaceStyle": "dark"
     },

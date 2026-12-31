@@ -18,6 +18,20 @@ const tagUrl = (version: string) => `${REPO_URL}/releases/tag/v${version}`;
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.0.1",
+    date: "2026-12-31",
+    title: "Hardened extraction for every supported link",
+    summary:
+      "Hardened extraction for the supported sources, fallback download URLs, and better session and short-link handling.",
+    highlights: [
+      "Extraction is hardened: local extraction is preferred for the supported sources, with resolver and generic fallbacks.",
+      "Downloads try fallback URLs when a primary media URL fails, including video+audio for YouTube, alternate Twitch clip qualities, and image/video versions for Instagram.",
+      "TikTok session handling, Facebook plugin embeds, and extensionless media URLs are supported.",
+      "Short links for Instagram /share/, TikTok /t/, and Facebook /share/ resolve to their target pages before extraction.",
+    ],
+    githubUrl: tagUrl("1.0.1"),
+  },
+  {
     version: "1.0.0",
     date: "2026-12-28",
     title: "Videos, photos, and audio, straight to your gallery",
