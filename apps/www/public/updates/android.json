@@ -1,35 +1,37 @@
 {
   "app": "yoink",
-  "version": "1.0.1",
-  "versionCode": 4,
+  "version": "1.0.2",
+  "versionCode": 5,
   "minimumVersionCode": 1,
-  "releasedAt": "2026-12-31T06:27:46.199Z",
+  "releasedAt": "2027-01-01T19:22:57.437Z",
   "notes": [
-    "Extraction is hardened: local extraction is preferred for the supported sources, with resolver and generic fallbacks.",
-    "Downloads try fallback URLs when a primary media URL fails, including video+audio for YouTube, alternate Twitch clip qualities, and image/video versions for Instagram.",
-    "TikTok session handling, Facebook plugin embeds, and extensionless media URLs are supported.",
-    "Short links for Instagram /share/, TikTok /t/, and Facebook /share/ resolve to their target pages before extraction."
+    "Download videos from Vimeo and Twitch VODs, and photos or videos from Threads, directly on-device.",
+    "Download tracks and playlists from SoundCloud without an API key.",
+    "HLS streams download in segments and are remuxed into standard MP4/M4A files on your phone, with playback timelines normalized.",
+    "LinkedIn and Snapchat are no longer supported or shown in the app or on the site.",
+    "The media resolver remains available as a fallback for DRM-protected Vimeo videos, Twitch live streams, and MP3/Opus audio conversion.",
+    "An Attribution link is available on the About screen and in the license."
   ],
   "apks": {
     "arm64-v8a": {
-      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.1/app-arm64-v8a-release.apk",
-      "size": 44236628,
-      "sha256": "66c66a83c64531cd9da7590bc9fe9b773b62c4f88a8772752c09df6d222e7482"
+      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.2/app-arm64-v8a-release.apk",
+      "size": 44259932,
+      "sha256": "07831b70ca58dfd004da70b8893adaa4c7039ace9c845b5233c1bafc49fe5fd1"
     },
     "armeabi-v7a": {
-      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.1/app-armeabi-v7a-release.apk",
-      "size": 36109186,
-      "sha256": "97c0752189346ddbba2002a05fabb2489eeba7273fc9b90743d98fa566e7b4d2"
+      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.2/app-armeabi-v7a-release.apk",
+      "size": 36132490,
+      "sha256": "74946a73e25fb749790f95e8a9d9f1b369b557c2a9d55fa6cbc47aac2ffd33ce"
     },
     "x86_64": {
-      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.1/app-x86_64-release.apk",
-      "size": 45828565,
-      "sha256": "efd30c0ac9e7acf6720874fcc930edba72fe74ffd060b8b9b8d5d73df1b78684"
+      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.2/app-x86_64-release.apk",
+      "size": 45851869,
+      "sha256": "d0dada2a5497f3a41e1c619a3f8e628e7ac52c03152506c9d6d839e7a54a784f"
     },
     "universal": {
-      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.1/app-universal-release.apk",
-      "size": 109994255,
-      "sha256": "3a9f1d9f0da69fe631055279039ae1bd847fb82bb8e86860c4e46221745131c2"
+      "url": "https://github.com/karume-labs/yoink/releases/download/v1.0.2/app-universal-release.apk",
+      "size": 110017559,
+      "sha256": "96def637011123c1441ec2f8974b996cd7594ff3edc46b687910c326410193be"
     }
   }
 }
