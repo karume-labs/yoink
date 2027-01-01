@@ -18,6 +18,22 @@ const tagUrl = (version: string) => `${REPO_URL}/releases/tag/v${version}`;
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.0.2",
+    date: "2027-01-01",
+    title: "Vimeo, SoundCloud, Threads and Twitch VODs on-device",
+    summary:
+      "Download from Vimeo, SoundCloud, Threads and Twitch VODs directly on your phone, save HLS streams as standard files, and skip LinkedIn and Snapchat.",
+    highlights: [
+      "Download videos from Vimeo and Twitch VODs, and photos or videos from Threads, directly on-device.",
+      "Download tracks and playlists from SoundCloud without an API key.",
+      "HLS streams download in segments and are remuxed into standard MP4/M4A files on your phone, with playback timelines normalized.",
+      "LinkedIn and Snapchat are no longer supported or shown in the app or on the site.",
+      "The media resolver remains available as a fallback for DRM-protected Vimeo videos, Twitch live streams, and MP3/Opus audio conversion.",
+      "An Attribution link is available on the About screen and in the license.",
+    ],
+    githubUrl: tagUrl("1.0.2"),
+  },
+  {
     version: "1.0.1",
     date: "2026-12-31",
     title: "Hardened extraction for every supported link",
