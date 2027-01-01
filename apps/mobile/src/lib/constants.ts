@@ -5,6 +5,7 @@ export const DESKTOP_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
 export const PORTFOLIO_URL = "https://karume.one";
+export const ATTRIBUTION_URL = "https://labs.karume.one/attribution";
 export const GITHUB_URL = "https://github.com/karume-labs";
 export const TWITTER_URL = "https://twitter.com/karume_lab";
 

@@ -22,7 +22,7 @@ import { Text } from "@/components/ui/text";
 import { CreditLine } from "@/features/credits/components/CreditLine";
 import { refreshCredits } from "@/features/credits/creditSource";
 import { useCreditsStore } from "@/features/credits/creditsStore";
-import { PORTFOLIO_URL } from "@/lib/constants";
+import { ATTRIBUTION_URL, PORTFOLIO_URL } from "@/lib/constants";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 // About > Karume Labs. It holds the Karume Labs about, the one permanent list
@@ -96,6 +96,18 @@ export default function AttributionsScreen() {
           >
             <Text className="text-[13px] font-semibold leading-[18px] text-primary">
               karume.one
+            </Text>
+            <Icon as={IconArrowUpRight} size={14} className="text-primary" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => Linking.openURL(ATTRIBUTION_URL)}
+            activeOpacity={0.7}
+            accessibilityRole="link"
+            accessibilityLabel="Attribution"
+            className="mt-2 min-h-9 flex-row items-center gap-1.5 rounded-md border border-primary/25 bg-primary/10 px-4"
+          >
+            <Text className="text-[13px] font-semibold leading-[18px] text-primary">
+              Attribution
             </Text>
             <Icon as={IconArrowUpRight} size={14} className="text-primary" />
           </TouchableOpacity>
