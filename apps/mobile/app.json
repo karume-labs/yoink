@@ -61,6 +61,7 @@
       "expo-task-manager",
       "./plugins/withAndroidShareService.ts",
       "./plugins/withAbiSplits.ts",
+      "./plugins/withGradleMemory.ts",
       [
         "expo-build-properties",
         {
