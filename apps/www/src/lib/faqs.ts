@@ -10,7 +10,7 @@ export const FAQS: Faq[] = [
   {
     question: "What can Yoink download?",
     answer:
-      "Videos, photos, and audio from YouTube, Instagram, TikTok, Facebook, X (Twitter), Pinterest, Twitch clips, and direct media links. Yoink extracts supported links on your phone and saves the file to your gallery.",
+      "Videos, photos, and audio from YouTube, Instagram, TikTok, Facebook, X (Twitter), Reddit, Pinterest, Threads, Vimeo, Twitch clips and VODs, SoundCloud, and direct media links. Yoink extracts supported links on your phone and saves the file to your gallery.",
   },
   {
     question: "Does Yoink host or provide any media?",

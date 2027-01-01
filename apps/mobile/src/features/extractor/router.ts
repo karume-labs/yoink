@@ -4,10 +4,13 @@ import { extractInstagramPublic } from "@/features/extractor/instagram";
 import { extractPinterest } from "@/features/extractor/pinterest";
 import { extractReddit } from "@/features/extractor/reddit";
 import { extractWithResolver } from "@/features/extractor/resolver";
+import { extractSoundCloud } from "@/features/extractor/soundcloud";
+import { extractThreads } from "@/features/extractor/threads";
 import { extractTikTok } from "@/features/extractor/tiktok";
 import {
   extractTwitch,
   extractTwitchClipSlug,
+  extractTwitchVodId,
 } from "@/features/extractor/twitch";
 import { extractTwitter } from "@/features/extractor/twitter";
 import type {
@@ -22,6 +25,7 @@ import {
   kindFromUrl,
   mimeFromExtension,
 } from "@/features/extractor/utils";
+import { extractVimeo } from "@/features/extractor/vimeo";
 import { extractYouTube, extractYouTubeId } from "@/features/extractor/youtube";
 import {
   type DownloadPreferences,
@@ -32,7 +36,7 @@ const SHORT_LINK_HOSTS = [
   "vm.tiktok.com",
   "vt.tiktok.com",
   "t.co",
-  "lnkd.in",
+  "on.soundcloud.com",
   "pin.it",
   "redd.it",
   "fb.watch",
@@ -119,14 +123,6 @@ export function detectPlatform(url: string): Platform | null {
   }
 
   if (
-    host.includes("linkedin.com") ||
-    host === "lnkd.in" ||
-    lowercaseUrl.includes("linkedin.com/")
-  ) {
-    return "linkedin";
-  }
-
-  if (
     host.includes("instagram.com") ||
     host === "instagr.am" ||
     lowercaseUrl.includes("instagram.com/")
@@ -164,10 +160,6 @@ export function detectPlatform(url: string): Platform | null {
 
   if (host.includes("threads.")) {
     return "threads";
-  }
-
-  if (host.includes("snapchat.com")) {
-    return "snapchat";
   }
 
   if (host.includes("vimeo.com")) {
@@ -235,6 +227,16 @@ function isAudioConversionRequest(options: ExtractOptions): boolean {
     !!options.audioFormat &&
     ["mp3", "opus"].includes(options.audioFormat)
   );
+}
+
+function hasRequestedAudioFormat(
+  result: ExtractResult,
+  options: ExtractOptions,
+): boolean {
+  if (!isAudioConversionRequest(options)) return true;
+  const audioItems = result.items.filter((item) => item.kind === "audio");
+  if (audioItems.length === 0) return false;
+  return audioItems.every((item) => item.extension === options.audioFormat);
 }
 
 function isHigherQualityRequest(options: ExtractOptions): boolean {
@@ -305,15 +307,6 @@ async function extractWithFallbacks(
   platform: Platform,
   options: ExtractOptions,
 ): Promise<ExtractResult> {
-  const resolverFirstPlatforms: Platform[] = [
-    "linkedin",
-    "threads",
-    "snapchat",
-    "vimeo",
-    "twitch",
-    "soundcloud",
-  ];
-
   if (platform === "tiktok") {
     const local = await tryLocal(() => extractTikTok(url));
     if (local.result) {
@@ -468,15 +461,41 @@ async function extractWithFallbacks(
     throw pickError(resolver.error, local.error ?? generic.error);
   }
 
-  if (platform === "twitch" && extractTwitchClipSlug(url)) {
-    const local = await tryLocal(() => extractTwitch(url));
-    if (local.result) return local.result;
-    const resolver = await tryResolver(url, platform, options);
-    if (resolver.result) return resolver.result;
-    throw pickError(resolver.error, local.error);
-  }
-
-  if (resolverFirstPlatforms.includes(platform)) {
+  if (
+    platform === "vimeo" ||
+    platform === "soundcloud" ||
+    platform === "threads"
+  ) {
+    const local = await tryLocal(() =>
+      platform === "vimeo"
+        ? extractVimeo(url, options)
+        : platform === "soundcloud"
+          ? extractSoundCloud(url, options)
+          : extractThreads(url, options),
+    );
+    if (local.result) {
+      const wantsAudio = options.mediaType === "audio";
+      const hasAudio = hasUsableAudio(local.result);
+      if (wantsAudio && !hasAudio) {
+        const resolver = await tryResolver(url, platform, options);
+        if (resolver.result && hasUsableAudio(resolver.result)) {
+          return resolver.result;
+        }
+        throw new Error(
+          `Audio-only extraction for this ${platform === "threads" ? "Threads post" : platform === "vimeo" ? "Vimeo video" : "SoundCloud track"} needs the media resolver. Check the resolver URL in Settings.`,
+        );
+      }
+      if (!hasRequestedAudioFormat(local.result, options)) {
+        const resolver = await tryResolver(url, platform, options);
+        if (resolver.result && hasUsableAudio(resolver.result)) {
+          return resolver.result;
+        }
+        throw new Error(
+          "MP3/Opus audio conversion needs the media resolver. Check the resolver URL in Settings, or choose M4A/Best.",
+        );
+      }
+      return local.result;
+    }
     const resolver = await tryResolver(url, platform, options);
     if (resolver.result) return resolver.result;
     const generic = await tryLocal(() => extractGeneric(url, platform));
@@ -484,8 +503,62 @@ async function extractWithFallbacks(
       const onlyImages = generic.result.items.every(
         (item) => item.kind === "image",
       );
-      // Only trust an image-only fallback when the user explicitly asked for
-      // images; otherwise it is usually just a logo or video poster.
+      const wantsImages = options.mediaType === "images";
+      if (!onlyImages || wantsImages) return generic.result;
+    }
+    throw pickError(resolver.error, local.error ?? generic.error);
+  }
+
+  if (
+    platform === "twitch" &&
+    (extractTwitchClipSlug(url) || extractTwitchVodId(url))
+  ) {
+    const local = await tryLocal(() => extractTwitch(url, options));
+    if (local.result) {
+      const wantsAudio = options.mediaType === "audio";
+      const hasAudio = hasUsableAudio(local.result);
+      if (wantsAudio && !hasAudio) {
+        const resolver = await tryResolver(url, platform, options);
+        if (resolver.result && hasUsableAudio(resolver.result)) {
+          return resolver.result;
+        }
+        throw new Error(
+          "Audio-only extraction for this Twitch link needs the media resolver. Check the resolver URL in Settings.",
+        );
+      }
+      if (!hasRequestedAudioFormat(local.result, options)) {
+        const resolver = await tryResolver(url, platform, options);
+        if (resolver.result && hasUsableAudio(resolver.result)) {
+          return resolver.result;
+        }
+        throw new Error(
+          "MP3/Opus audio conversion needs the media resolver. Check the resolver URL in Settings, or choose M4A/Best.",
+        );
+      }
+      return local.result;
+    }
+    const resolver = await tryResolver(url, platform, options);
+    if (resolver.result) return resolver.result;
+    const generic = await tryLocal(() => extractGeneric(url, platform));
+    if (generic.result) {
+      const onlyImages = generic.result.items.every(
+        (item) => item.kind === "image",
+      );
+      const wantsImages = options.mediaType === "images";
+      if (!onlyImages || wantsImages) return generic.result;
+    }
+    throw pickError(resolver.error, local.error ?? generic.error);
+  }
+
+  if (platform === "twitch") {
+    // Live streams still need server-side extraction.
+    const resolver = await tryResolver(url, platform, options);
+    if (resolver.result) return resolver.result;
+    const generic = await tryLocal(() => extractGeneric(url, platform));
+    if (generic.result) {
+      const onlyImages = generic.result.items.every(
+        (item) => item.kind === "image",
+      );
       const wantsImages = options.mediaType === "images";
       if (!onlyImages || wantsImages) return generic.result;
     }

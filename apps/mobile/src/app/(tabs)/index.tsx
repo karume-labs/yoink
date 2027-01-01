@@ -13,7 +13,12 @@ import {
   IconBrandFacebook,
   IconBrandInstagram,
   IconBrandPinterest,
+  IconBrandReddit,
+  IconBrandSoundcloud,
+  IconBrandThreads,
   IconBrandTiktok,
+  IconBrandTwitch,
+  IconBrandVimeo,
   IconBrandX,
   IconBrandYoutube,
   IconClipboard,
@@ -54,7 +59,12 @@ const SUPPORTED_PLATFORMS = [
   { label: "TikTok", icon: IconBrandTiktok },
   { label: "Facebook", icon: IconBrandFacebook },
   { label: "X", icon: IconBrandX },
+  { label: "Reddit", icon: IconBrandReddit },
   { label: "Pinterest", icon: IconBrandPinterest },
+  { label: "Threads", icon: IconBrandThreads },
+  { label: "Vimeo", icon: IconBrandVimeo },
+  { label: "Twitch", icon: IconBrandTwitch },
+  { label: "SoundCloud", icon: IconBrandSoundcloud },
 ];
 
 export default function HomeScreen() {
@@ -206,9 +216,9 @@ export default function HomeScreen() {
         Download Media
       </Text>
       <Text variant="body" className="mb-5 text-muted-foreground">
-        Paste a link from YouTube, Instagram, TikTok, Facebook, X, Pinterest,
-        Twitch clips, or a direct media link. Videos, photos, and audio all
-        work.
+        Paste a link from YouTube, Instagram, TikTok, Facebook, X, Reddit,
+        Pinterest, Threads, Vimeo, Twitch, SoundCloud, or a direct media link.
+        Videos, photos, and audio all work.
       </Text>
 
       <View className="mb-3">

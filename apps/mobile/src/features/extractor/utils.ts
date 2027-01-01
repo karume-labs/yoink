@@ -249,3 +249,17 @@ export function firstUrlInText(text: string): string | null {
   if (!match) return null;
   return match[0].replace(/[),.}\]"'?!]+$/, "");
 }
+
+export async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 20_000,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}

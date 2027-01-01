@@ -12,11 +12,7 @@ import {
   IconRefresh,
   IconWorld,
 } from "tabler-icons-react-native";
-import {
-  GithubIcon,
-  LinkedinIcon,
-  TwitterIcon,
-} from "@/components/ui/brand-icons";
+import { GithubIcon, TwitterIcon } from "@/components/ui/brand-icons";
 import { Icon } from "@/components/ui/icon";
 import { MediaProgress } from "@/components/ui/media-progress";
 import { Text } from "@/components/ui/text";
@@ -30,12 +26,7 @@ import {
 } from "@/features/updates/service";
 import { useUpdatesStore } from "@/features/updates/store";
 import { PRIMARY } from "@/lib/colors";
-import {
-  GITHUB_URL,
-  LINKEDIN_URL,
-  PORTFOLIO_URL,
-  TWITTER_URL,
-} from "@/lib/constants";
+import { GITHUB_URL, PORTFOLIO_URL, TWITTER_URL } from "@/lib/constants";
 
 const COBALT_URL = "https://github.com/imputnet/cobalt";
 const TABLER_URL = "https://tabler.io/icons";
@@ -101,9 +92,10 @@ export default function AboutScreen() {
       <View className="mb-6 rounded-md border border-border/50 bg-card p-5">
         <Text className="text-sm leading-6 text-muted-foreground">
           Yoink is a personal media downloader for YouTube, Instagram, TikTok,
-          Facebook, X (Twitter), Pinterest, Twitch clips, and direct media
-          links. It supports videos, photos, and audio with per-download
-          preferences, retries, and on-device history.
+          Facebook, X (Twitter), Reddit, Pinterest, Threads, Vimeo, Twitch clips
+          and VODs, SoundCloud, and direct media links. It supports videos,
+          photos, and audio with per-download preferences, retries, and
+          on-device history.
         </Text>
       </View>
 
@@ -351,26 +343,6 @@ export default function AboutScreen() {
               </Text>
               <Text className="text-xs text-muted-foreground">
                 @karume-labs
-              </Text>
-            </View>
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() => Linking.openURL(LINKEDIN_URL)}
-          activeOpacity={0.7}
-          className="flex-row items-center justify-between border-b border-border/10 p-5"
-        >
-          <View className="flex-row items-center gap-4">
-            <View className="size-10 items-center justify-center rounded-md bg-foreground/5">
-              <LinkedinIcon color={PRIMARY} size={20} />
-            </View>
-            <View>
-              <Text className="text-base font-semibold text-foreground">
-                LinkedIn
-              </Text>
-              <Text className="text-xs text-muted-foreground">
-                Daniel Karume
               </Text>
             </View>
           </View>

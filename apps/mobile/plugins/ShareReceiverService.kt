@@ -207,7 +207,7 @@ class ShareReceiverService : Service() {
       "vm.tiktok.com",
       "vt.tiktok.com",
       "t.co/",
-      "lnkd.in",
+      "on.soundcloud.com",
       "pin.it",
       "redd.it",
       "fb.watch",
@@ -234,7 +234,6 @@ class ShareReceiverService : Service() {
       lower.contains("youtube.com") || lower.contains("youtu.be") -> "youtube"
       lower.contains("facebook.com") || lower.contains("fb.watch") ||
         lower.contains("fb.me") -> "facebook"
-      lower.contains("linkedin.com") || lower.contains("lnkd.in") -> "linkedin"
       lower.contains("instagram.com/stories/") ||
         lower.contains("instagram.com/story/") -> "instagram-story"
       lower.contains("instagram.com/reel/") ||
@@ -248,7 +247,6 @@ class ShareReceiverService : Service() {
       lower.contains("reddit.com") || lower.contains("redd.it") -> "reddit"
       lower.contains("pinterest.") || lower.contains("pin.it") -> "pinterest"
       lower.contains("threads.") -> "threads"
-      lower.contains("snapchat.com") -> "snapchat"
       lower.contains("vimeo.com") -> "vimeo"
       lower.contains("twitch.tv") -> "twitch"
       lower.contains("soundcloud.com") -> "soundcloud"
@@ -775,7 +773,6 @@ class ShareReceiverService : Service() {
     platform == "tiktok" -> "https://www.tiktok.com/"
     platform == "youtube" -> "https://www.youtube.com/"
     platform == "facebook" -> "https://www.facebook.com/"
-    platform == "linkedin" -> "https://www.linkedin.com/"
     platform == "twitter" -> "https://x.com/"
     platform == "reddit" -> "https://www.reddit.com/"
     platform.startsWith("instagram") -> "https://www.instagram.com/"

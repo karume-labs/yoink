@@ -13,7 +13,7 @@ const FEATURES = [
   {
     icon: IconLink,
     label:
-      "Share or paste links from YouTube, Instagram, TikTok, Facebook, X, Pinterest and more",
+      "Share or paste links from YouTube, Instagram, TikTok, Facebook, X, Reddit, Pinterest, Threads, Vimeo, Twitch, SoundCloud and more",
   },
   {
     icon: IconDownload,
@@ -55,9 +55,9 @@ export const WelcomeSlide: React.FC<WelcomeSlideProps> = ({ topInset }) => {
           className="text-center leading-5 text-muted-foreground"
         >
           Download videos, photos, and audio from YouTube, Instagram, TikTok,
-          Facebook, X, Pinterest, Twitch clips, and direct media links.
-          Everything lands in a Yoink album in your gallery, ready to repost
-          anywhere.
+          Facebook, X, Reddit, Pinterest, Threads, Vimeo, Twitch clips and VODs,
+          SoundCloud, and direct media links. Everything lands in a Yoink album
+          in your gallery, ready to repost anywhere.
         </Text>
       </View>
 

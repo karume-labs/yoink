@@ -6,6 +6,7 @@ interface YoinkMuxerNativeModule {
     audioPath: string,
     outputPath: string,
   ): Promise<string>;
+  remux(inputPath: string, outputPath: string): Promise<string>;
 }
 
 const nativeMuxer =
@@ -22,4 +23,16 @@ export async function muxVideoAudio(
     );
   }
   await nativeMuxer.mux(videoPath, audioPath, outputPath);
+}
+
+export async function remuxMedia(
+  inputPath: string,
+  outputPath: string,
+): Promise<void> {
+  if (!nativeMuxer) {
+    throw new Error(
+      "Converting downloaded streams is not supported on this device.",
+    );
+  }
+  await nativeMuxer.remux(inputPath, outputPath);
 }

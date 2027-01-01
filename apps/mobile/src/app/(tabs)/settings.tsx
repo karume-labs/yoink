@@ -269,11 +269,13 @@ export default function SettingsScreen() {
               variant="caption"
               className="mt-2 leading-4 text-muted-foreground"
             >
-              YouTube, Instagram, TikTok, Facebook, X, Pinterest, Twitch clips,
-              and direct links are extracted on-device. A Cobalt-compatible
-              resolver is optional for sites or formats that need server-side
-              extraction. The official API may require an API key; you can also
-              point this at a self-hosted instance.
+              YouTube, Instagram, TikTok, Facebook, X, Reddit, Pinterest,
+              Threads, Vimeo, Twitch clips and VODs, SoundCloud, and direct
+              links are extracted on-device. A Cobalt-compatible resolver is
+              optional for sites or formats that need server-side extraction,
+              such as Twitch live streams or audio conversion. The official API
+              may require an API key; you can also point this at a self-hosted
+              instance.
             </Text>
           </View>
 

@@ -16,10 +16,5 @@ export const SOCIAL_LINKS = [
     href: "https://www.instagram.com/karume_lab/",
   },
   { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@karumelab" },
-  {
-    id: "linkedin",
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/in/daniel-karume/",
-  },
   EMAIL_LINK,
 ] as const;

@@ -7,7 +7,6 @@ import type {
 export type Platform =
   | "youtube"
   | "facebook"
-  | "linkedin"
   | "instagram"
   | "instagram-post"
   | "instagram-reel"
@@ -18,7 +17,6 @@ export type Platform =
   | "reddit"
   | "pinterest"
   | "threads"
-  | "snapchat"
   | "vimeo"
   | "twitch"
   | "soundcloud"
@@ -56,6 +54,10 @@ export interface MediaItem {
   audioExtension?: string;
   /** Ordered alternates for the separate audio track. */
   audioFallbackUrls?: string[];
+  /** `url` is an HLS playlist (master or media) rather than a direct file. */
+  hls?: boolean;
+  /** `audioUrl` is an HLS playlist rather than a direct file. */
+  audioHls?: boolean;
 }
 
 export interface ExtractOptions {
@@ -97,8 +99,6 @@ export function platformLabel(platform: string): string {
       return "YouTube";
     case "facebook":
       return "Facebook";
-    case "linkedin":
-      return "LinkedIn";
     case "twitter":
     case "x":
       return "X";
@@ -108,8 +108,6 @@ export function platformLabel(platform: string): string {
       return "Pinterest";
     case "threads":
       return "Threads";
-    case "snapchat":
-      return "Snapchat";
     case "vimeo":
       return "Vimeo";
     case "twitch":

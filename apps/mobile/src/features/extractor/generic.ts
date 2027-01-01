@@ -172,7 +172,7 @@ function collectEmbeddedUrls(html: string): string[] {
   }
 
   // Some players store their sources as a JSON array inside data-sources,
-  // e.g. LinkedIn: data-sources='[{"src":"https://dms.licdn.com/..."}]'.
+  // e.g. data-sources='[{"src":"https://cdn.example.com/video.mp4"}]'.
   const dataSourcesRegex =
     /<video\b[^>]*\bdata-sources=(?:"([^"]*)"|'([^']*)')/gi;
   let dataSourcesMatch = dataSourcesRegex.exec(html);
@@ -483,8 +483,8 @@ export async function extractGeneric(
   let html = mobilePage?.html ?? "";
   let parsed = html ? parseHtml(html, url) : null;
 
-  // Sites that serve a richer page to desktop browsers (LinkedIn, Facebook
-  // web, Vimeo, etc.) get a second attempt with a desktop UA.
+  // Sites that serve a richer page to desktop browsers (Facebook web, Vimeo,
+  // etc.) get a second attempt with a desktop UA.
   if (!parsed || parsed.items.length === 0) {
     const desktopPage = await fetchPage(url, DESKTOP_UA);
     if (desktopPage) {

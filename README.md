@@ -4,7 +4,8 @@
 
 Yoink is a personal media downloader built with Expo and React Native. It saves
 videos, photos, and audio from YouTube, Instagram, TikTok, Facebook, X (Twitter),
-Pinterest, Twitch clips, and direct media links straight to your device's gallery.
+Reddit, Pinterest, Threads, Vimeo, Twitch clips and VODs, SoundCloud, and direct
+media links straight to your device's gallery.
 There is no account, no server holding your history, and no ads.
 
 This repository is a Bun workspace with two apps.
@@ -45,7 +46,7 @@ by `expo prebuild` and are not committed.
 
 ### Features
 
-- **Supported sources**: YouTube, Instagram, TikTok, Facebook, X (Twitter), Pinterest, Twitch clips, and direct media links.
+- **Supported sources**: YouTube, Instagram, TikTok, Facebook, X (Twitter), Reddit, Pinterest, Threads, Vimeo, Twitch clips and VODs, SoundCloud, and direct media links.
 - **Every Media Type**: Videos, Instagram/TikTok carousels, photo posts, images, audio-only, and photo carousels with or without their audio track.
 - **Download Preferences Sheet**: Choose format, video quality, audio format, carousel items, and audio inclusion per link.
 - **Settings & Defaults**: Skip the preferences sheet and save your favourite defaults, notification preferences, resolver endpoint/API key, and Instagram session cookie.
@@ -92,7 +93,7 @@ the site to Vercel when the Vercel secrets are set.
 
 ## Usage
 
-1. **Extract**: Copy a link from YouTube, Instagram, TikTok, Facebook, X, Pinterest, a Twitch clip, or a direct media link.
+1. **Extract**: Copy a link from YouTube, Instagram, TikTok, Facebook, X, Reddit, Pinterest, Threads, Vimeo, a Twitch clip or VOD, SoundCloud, or a direct media link.
 2. **Download**: Open Yoink, paste the link into the input field, and hit submit. Choose your format in the preferences sheet, or share links directly to Yoink.
 3. **Preferences**: Leave "Ask before downloading" on to pick format/quality/items for each link, or turn it off in Settings to use your defaults immediately.
 4. **Instagram Stories**: Add your Instagram `sessionid` cookie in **Settings > Instagram session**. Add a resolver URL/API key under **Settings > Media resolver** for sites that require server-side extraction or higher video qualities.

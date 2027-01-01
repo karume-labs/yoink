@@ -13,7 +13,7 @@ export const SITE_TITLE =
   "Yoink - Save videos, photos and audio from supported links";
 
 export const SITE_DESCRIPTION =
-  "Yoink is a private Android downloader for YouTube, Instagram, TikTok, Facebook, X, Pinterest, Twitch clips, and direct media links. Save videos, photos, and audio straight to your phone. No account, no server, no ads.";
+  "Yoink is a private Android downloader for YouTube, Instagram, TikTok, Facebook, X, Reddit, Pinterest, Threads, Vimeo, Twitch clips and VODs, SoundCloud, and direct media links. Save videos, photos, and audio straight to your phone. No account, no server, no ads.";
 
 export const SITE_KEYWORDS = [
   "Yoink",
@@ -22,6 +22,10 @@ export const SITE_KEYWORDS = [
   "Instagram carousel downloader",
   "TikTok downloader",
   "YouTube downloader",
+  "SoundCloud downloader",
+  "Threads downloader",
+  "Vimeo downloader",
+  "Twitch VOD downloader",
   "save video to gallery",
   "audio downloader",
   "open source downloader",
